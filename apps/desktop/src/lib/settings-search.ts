@@ -24,7 +24,6 @@ export type SettingsTabId =
   | "modes"
   | "projects"
   | "system"
-  | "sync"
   | "remoteHosts"
   | "about";
 
@@ -362,22 +361,6 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
     ],
   },
   {
-    id: "sync",
-    labelKey: "settings.nav.sync",
-    titleKey: "settings.configSync.title",
-    group: "system",
-    experimentalBadgeKey: "settings.configSync.experimental",
-    keywordKeys: [
-      "settings.configSync.experimental",
-      "settings.configSync.connectionTitle",
-      "settings.configSync.endpoint",
-      "settings.configSync.statusTitle",
-      "settings.configSync.categoriesTitle",
-      "settings.configSync.approvalsTitle",
-      "settings.configSync.syncNow",
-    ],
-  },
-  {
     id: "remoteHosts",
     labelKey: "settings.nav.remoteHosts",
     titleKey: "settings.remoteHosts.title",
@@ -410,8 +393,6 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.startupGuide",
       "settings.logs",
       "settings.feedback",
-      "updates.title",
-      "updates.preferenceTitle",
       "settings.developer",
       "settings.developerMode",
       "settings.devTools",

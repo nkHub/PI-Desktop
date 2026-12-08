@@ -507,8 +507,8 @@ Light theme: minimal shadows only where layering is insufficient.
 
 Sidebar footer: a transparent utility band with no separator. The Settings,
 Plugins and notification icon buttons stay grouped on the left. The
-build/version chip is right-aligned and remains the update check/release entry
-point. Hover and active states use semantic sidebar surfaces; neither side adds
+build/version chip is right-aligned and opens Settings → Info. Hover and active
+states use semantic sidebar surfaces; neither side adds
 a persistent card fill.
 
 Every scroll container in the renderer uses one quiet scrollbar: 6px,

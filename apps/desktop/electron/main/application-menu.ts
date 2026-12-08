@@ -77,7 +77,6 @@ export function buildApplicationMenuTemplate({
       label: APP_NAME,
       submenu: [
         { role: "about" },
-        appCommand(labels.menu.checkForUpdates, "checkForUpdates", dispatch),
         { type: "separator" },
         appCommand(
           labels.menu.settings,
@@ -108,17 +107,6 @@ export function buildApplicationMenuTemplate({
           dispatch,
           accelerator("openProject"),
         ),
-        ...(!isMac
-          ? ([
-              { type: "separator" },
-              appCommand(
-                labels.menu.settings,
-                "openSettings",
-                dispatch,
-                accelerator("openSettings"),
-              ),
-            ] satisfies MenuItemConstructorOptions[])
-          : []),
         { type: "separator" },
         // One window-visibility key (D438, rebound by D439): `Alt+Shift+W`
         // hides the window the user is looking at and brings a hidden or
@@ -221,16 +209,6 @@ export function buildApplicationMenuTemplate({
       submenu: [
         appCommand(labels.menu.appHelp, "openHelp", dispatch),
         appCommand(labels.menu.openLogs, "openLogs", dispatch),
-        ...(!isMac
-          ? ([
-              { type: "separator" },
-              appCommand(
-                labels.menu.checkForUpdates,
-                "checkForUpdates",
-                dispatch,
-              ),
-            ] satisfies MenuItemConstructorOptions[])
-          : []),
       ],
     },
   );

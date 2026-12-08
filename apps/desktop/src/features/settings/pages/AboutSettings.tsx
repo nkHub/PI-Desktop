@@ -1,14 +1,13 @@
 /**
- * Info destination: what is installed, how it updates, and the two ways out of
- * a problem (logs, bug report). The Developer card stays here because the
- * things it unlocks are diagnostics, not preferences.
+ * Info destination: what is installed, and the two ways out of a problem
+ * (logs, bug report). The Developer card stays here because the things it
+ * unlocks are diagnostics, not preferences.
  */
 import type { AppSettings } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "../../../lib/api";
 import { useAppStore } from "../../../stores/app-store";
 import { Button } from "../../../components/ui";
-import { UpdatesRow } from "../agent-sections";
 import { DeveloperSection } from "../developer-sections";
 import { SettingsCard, SettingsRow } from "../primitives";
 import { useStartupGuideRequest } from "../../startup/startup-guide-request";
@@ -33,11 +32,6 @@ export function AboutSettings({
           protocol {version?.protocolVersion} · host {version?.hostVersion}
         </div>
       </div>
-      <UpdatesRow
-        currentVersion={version?.version}
-        settings={settings}
-        saveSettings={saveSettings}
-      />
       <SettingsCard>
         <SettingsRow
           title={t("settings.startupGuide")}

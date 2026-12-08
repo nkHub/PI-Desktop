@@ -18,8 +18,8 @@ binding: missing or null keeps automatic compatibility, true and false explicitl
 allow or disallow the parameter. Provenance stays separate from catalog
 compatibility and applies last, only when building a Chat Completions model, and the
 setting neither turns reasoning on nor overrides the selected thinking level. The
-per-model settings offer Auto, Send, and Do not send; host normalization and
-configuration synchronization preserve the value, and other APIs ignore it.
+per-model settings offer Auto, Send, and Do not send; host normalization
+preserves the value, and other APIs ignore it.
 
 ## Update (2026-10-23)
 

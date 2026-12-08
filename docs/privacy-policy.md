@@ -92,7 +92,7 @@ services.
 ### 3.3 Catalogs, updates, links, and media
 
 The application may contact configured model catalogs, plugin marketplace
-endpoints, GitHub release/update endpoints, provider OAuth endpoints, and
+endpoints, provider OAuth endpoints, and
 other services required by features you enable. Those services may receive
 network metadata such as your IP address and user agent.
 
@@ -150,9 +150,8 @@ Information is used to:
 - execute and audit tools according to the permission policy;
 - store, load, update, and remove plugins and their local data;
 - diagnose failures through local logs; and
-- check for application, model-catalog, or plugin updates. Packaged builds
-  may check the configured GitHub release endpoint after startup and roughly
-  every six hours while running.
+- check for model-catalog or plugin updates. The application does not check for
+  or download its own updates.
 
 PI-Desktop does not use your local project or transcript content for its own
 model training. A model provider or other service may have its own training and

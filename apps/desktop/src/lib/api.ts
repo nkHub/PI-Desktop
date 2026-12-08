@@ -8,8 +8,6 @@ import { projectPlanHistory } from "./plan-history";
 import { guardRemoteInvocation } from "./remote-ipc-safety";
 import { isRemoteSession, safeSessionSummary } from "./remote-session-safety";
 import type {
-  ConfigSyncTestInput,
-  ConfigSyncTestResult,
   ScheduledTaskRun,
   ActivationScope,
   AgentCapabilityMove,
@@ -150,20 +148,11 @@ import type {
   RemoteHostPairResult,
   RemoteHostSummary,
   RemoteInteractionUpdate,
-  UpdateState,
   WindowControlAction,
   CloseBehavior,
   LifecycleDialogChoice,
   LifecycleDialogKind,
   LifecycleDialogRequest,
-  ConfigSyncApprovalInput,
-  ConfigSyncChangePasswordInput,
-  ConfigSyncHistoryEntry,
-  ConfigSyncMapProjectInput,
-  ConfigSyncConfigureInput,
-  ConfigSyncRestoreInput,
-  ConfigSyncProgress,
-  ConfigSyncState,
   TrustedExtensionStatusEvent,
   TrustedExtensionUiPrompt,
   TrustedExtensionUiPromptResponse,
@@ -566,8 +555,6 @@ export function validateSettingsWrite(settings: AppSettings): AppSettings {
     sidebarRunningBadge?: unknown;
     sidebarRunningRail?: unknown;
     sidebarSessionTime?: unknown;
-    updatePreference?: unknown;
-    lastNotifiedUpdateVersion?: unknown;
     networkProxy?: unknown;
     networkPolicy?: unknown;
   };
@@ -686,25 +673,6 @@ export function validateSettingsWrite(settings: AppSettings): AppSettings {
       });
     }
   }
-  if (
-    Object.prototype.hasOwnProperty.call(value, "updatePreference") &&
-    value.updatePreference !== "automatic" &&
-    value.updatePreference !== "manual"
-  ) {
-    throw Object.assign(new Error("updatePreference is invalid"), {
-      errorCode: "INVALID_PARAMS",
-    });
-  }
-  if (
-    Object.prototype.hasOwnProperty.call(value, "lastNotifiedUpdateVersion") &&
-    (typeof value.lastNotifiedUpdateVersion !== "string" ||
-      value.lastNotifiedUpdateVersion.trim().length === 0 ||
-      value.lastNotifiedUpdateVersion.length > 128)
-  ) {
-    throw Object.assign(new Error("lastNotifiedUpdateVersion is invalid"), {
-      errorCode: "INVALID_PARAMS",
-    });
-  }
   if (Object.prototype.hasOwnProperty.call(value, "networkProxy")) {
     const proxy = validateNetworkProxy(value.networkProxy);
     if (!proxy.ok) {
@@ -778,12 +746,6 @@ export const api = {
   health: () => invoke<HostHealth>(IPC.invoke.appHealth),
   getOnboarding: () => invoke<OnboardingState>(IPC.invoke.appGetOnboarding),
   dismissOnboarding: () => invoke(IPC.invoke.appDismissOnboarding),
-  updatesGetState: () => invoke<UpdateState>(IPC.invoke.updatesGetState),
-  updatesCheck: () => invoke<UpdateState>(IPC.invoke.updatesCheck),
-  updatesDownload: () => invoke<UpdateState>(IPC.invoke.updatesDownload),
-  updatesInstall: () => invoke(IPC.invoke.updatesInstall),
-  updatesOpenReleases: () => invoke(IPC.invoke.updatesOpenReleases),
-  updatesDismiss: () => invoke(IPC.invoke.updatesDismiss),
   openFeedback: () => invoke(IPC.invoke.appOpenFeedback),
   listNotifications: (input?: { unreadOnly?: boolean; limit?: number }) =>
     invoke<NotificationListResult>(IPC.invoke.notificationList, input ?? {}),
@@ -957,29 +919,6 @@ export const api = {
       listener((payload ?? {}) as { version?: number }),
     );
   },
-  configSyncGetState: () => invoke<ConfigSyncState>(IPC.invoke.configSyncGetState),
-  configSyncConfigure: (input: ConfigSyncConfigureInput) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncConfigure, input),
-  configSyncTest: (input: ConfigSyncTestInput) =>
-    invoke<ConfigSyncTestResult>(IPC.invoke.configSyncTest, input),
-  configSyncSyncNow: () => invoke<ConfigSyncState>(IPC.invoke.configSyncSyncNow),
-  configSyncPause: (paused: boolean) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncPause, { paused }),
-  configSyncUnlock: (backupPassword: string) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncUnlock, { backupPassword }),
-  configSyncApprove: (input: ConfigSyncApprovalInput) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncApprove, input),
-  configSyncReject: (input: ConfigSyncApprovalInput) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncReject, input),
-  configSyncMapProject: (input: ConfigSyncMapProjectInput) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncMapProject, input),
-  configSyncListHistory: () =>
-    invoke<ConfigSyncHistoryEntry[]>(IPC.invoke.configSyncListHistory),
-  configSyncRestore: (input: ConfigSyncRestoreInput) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncRestore, input),
-  configSyncChangePassword: (input: ConfigSyncChangePasswordInput) =>
-    invoke<ConfigSyncState>(IPC.invoke.configSyncChangePassword, input),
-  configSyncDisconnect: () => invoke<ConfigSyncState>(IPC.invoke.configSyncDisconnect),
   testNetworkProxy: (settings: unknown) =>
     invoke<{ ok: boolean; error?: string }>(IPC.invoke.networkProxyTest, settings),
   /** Desktop administration of the LAN WebUI (pairing, devices, listener). */
@@ -2198,12 +2137,6 @@ export const api = {
       listener(payload as { id: string; sessionId: string }),
     );
   },
-  onUpdateState: (listener: (state: UpdateState) => void) => {
-    if (!window.piDesktop?.on) return () => undefined;
-    return window.piDesktop.on(IPC.event.updatesState, (payload) =>
-      listener(payload as UpdateState),
-    );
-  },
   onPluginInstallProgress: (listener: (event: PluginInstallProgress) => void) => {
     if (!window.piDesktop?.on) return () => undefined;
     return window.piDesktop.on(IPC.event.pluginInstallProgress, (payload) =>
@@ -2223,18 +2156,6 @@ export const api = {
     if (!window.piDesktop?.on) return () => undefined;
     return window.piDesktop.on(IPC.event.settingsChanged, (payload) =>
       listener((payload ?? {}) as Record<string, unknown>),
-    );
-  },
-  onConfigSyncChanged: (listener: (state: ConfigSyncState) => void) => {
-    if (!window.piDesktop?.on) return () => undefined;
-    return window.piDesktop.on(IPC.event.configSyncChanged, (payload) =>
-      listener(payload as ConfigSyncState),
-    );
-  },
-  onConfigSyncProgress: (listener: (progress: ConfigSyncProgress) => void) => {
-    if (!window.piDesktop?.on) return () => undefined;
-    return window.piDesktop.on(IPC.event.configSyncProgress, (payload) =>
-      listener(payload as ConfigSyncProgress),
     );
   },
   onPluginLauncherShown: (listener: () => void) => {

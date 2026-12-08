@@ -13,7 +13,6 @@ export const APP_MENU_COMMANDS = [
   "toggleSidebar",
   "openHelp",
   "openLogs",
-  "checkForUpdates",
   /** Brings the main window forward on the plugin market page (launcher empty
    * state, and any other surface that wants to send the user shopping). */
   "openPluginMarket",
@@ -88,13 +87,7 @@ export const IPC = {
     appQuit: "pi-desktop/app/quit",
     /** Installed system font families, resolved by Electron main. */
     systemFontsList: "pi-desktop/app/systemFonts",
-    updatesGetState: "pi-desktop/updates/getState",
-    updatesCheck: "pi-desktop/updates/check",
-    updatesDownload: "pi-desktop/updates/download",
-    updatesInstall: "pi-desktop/updates/install",
-    updatesOpenReleases: "pi-desktop/updates/openReleases",
     /** Persist the user's decision to stop nudging about one version (#1317). */
-    updatesDismiss: "pi-desktop/updates/dismiss",
     notificationList: "pi-desktop/notification/list",
     notificationMarkRead: "pi-desktop/notification/markRead",
     notificationMarkAllRead: "pi-desktop/notification/markAllRead",
@@ -193,23 +186,10 @@ export const IPC = {
     sidebarPreferencesGet: "pi-desktop/sidebar/preferences/get",
     sidebarPreferencesSet: "pi-desktop/sidebar/preferences/set",
     lanWebUiAdmin: "pi-desktop/lan-webui/admin",
-    configSyncGetState: "pi-desktop/configSync/getState",
     backgroundTasksList: "pi-desktop/backgroundTasks/list",
     backgroundTasksOutput: "pi-desktop/backgroundTasks/output",
     backgroundTasksStop: "pi-desktop/backgroundTasks/stop",
     backgroundTasksCancelContinuation: "pi-desktop/backgroundTasks/cancelContinuation",
-    configSyncConfigure: "pi-desktop/configSync/configure",
-    configSyncTest: "pi-desktop/configSync/test",
-    configSyncSyncNow: "pi-desktop/configSync/syncNow",
-    configSyncPause: "pi-desktop/configSync/pause",
-    configSyncUnlock: "pi-desktop/configSync/unlock",
-    configSyncApprove: "pi-desktop/configSync/approve",
-    configSyncReject: "pi-desktop/configSync/reject",
-    configSyncMapProject: "pi-desktop/configSync/mapProject",
-    configSyncListHistory: "pi-desktop/configSync/listHistory",
-    configSyncRestore: "pi-desktop/configSync/restore",
-    configSyncChangePassword: "pi-desktop/configSync/changePassword",
-    configSyncDisconnect: "pi-desktop/configSync/disconnect",
     networkProxyTest: "pi-desktop/network/testProxy",
     commandShellList: "pi-desktop/commandShell/list",
     secretsSet: "pi-desktop/secrets/set",
@@ -507,11 +487,9 @@ export const IPC = {
     pluginInstallProgress: "pi-desktop/plugin/event/installProgress",
     /** Host-originated app settings mutation (e.g. plugin `app.setTheme`). */
     settingsChanged: "pi-desktop/app/event/settingsChanged",
-    configSyncChanged: "pi-desktop/configSync/event/changed",
     /** A chat-started background task started, exited, or was stopped. */
     backgroundTasksChanged: "pi-desktop/backgroundTasks/event/changed",
     /** What a running sync is doing, while it is still running. */
-    configSyncProgress: "pi-desktop/configSync/event/progress",
     extensionsUiPrompt: "pi-desktop/extensions/event/uiPrompt",
     extensionsStatus: "pi-desktop/extensions/event/status",
     pluginLauncherShown: "pi-desktop/pluginLauncher/event/shown",
@@ -560,7 +538,6 @@ export const IPC = {
     todosChanged: "pi-desktop/todos/event/changed",
     providersOauth: "pi-desktop/providers/oauth/event",
     mcpOauth: "pi-desktop/mcp/oauth/event",
-    updatesState: "pi-desktop/updates/event/state",
     voiceStateChanged: "pi-desktop/voice/event/stateChanged",
     voiceModelProgress: "pi-desktop/voice/event/modelProgress",
     /** Active grant view for the indicator; `null` once the grant closes. */

@@ -302,26 +302,8 @@ restores a tray-hidden window from `did-become-active` when no window is
 visible, which covers Cmd+Tab and App Exposé without pulling the main window in
 front of the launcher or a plugin panel (ADR 0086).
 
-`updates/install` invokes Electron's quit-and-install path only after an update
-reaches `downloaded`. Electron still emits `before-quit`, so the normal
-sidecar/host shutdown sequence runs before the updater replaces the app.
-
-For Windows NSIS installs, `PI_DESKTOP_UPDATE_CACHE_DIR` may override the
-electron-updater cache base with an absolute, writable directory. The packaged
-`app-update.yml` remains authoritative for the cache subdirectory name. On first
-startup after relocation, Main adopts the differential installer and block map
-from the legacy `%LOCALAPPDATA%` cache, preserves any staged update, then removes
-the old cache directory only when empty. Unknown files and an already-populated
-destination are preserved rather than overwritten or recursively deleted. When
-the update feed confirms the running version is current, Main removes only the
-`pending/` download staging directory; differential baselines stay available for
-the next small update. Do not point the override at an installation directory
-that requires elevation to write.
-
-The download-and-install path remains owned by Electron Main. The installer itself
-still creates `installer.exe` in `%LOCALAPPDATA%`; relocation adopts that copy on
-the next launch rather than changing the NSIS installer or writing into
-`Program Files` (issue #1098).
+No build downloads or installs a release. Main owns no feed, download cache, or
+installer handoff; a newer version is installed by replacing the app (ADR 0349).
 
 ## 6. Dev vs release
 
@@ -353,25 +335,9 @@ the next launch rather than changing the NSIS installer or writing into
   pure-JS helpers it calls without changing process or protocol ownership
 - renderer dependencies ship through Vite output rather than duplicate raw
   package trees; no interactive PTY native module is packaged
-- packaged builds use the Main-owned update controller and a persisted
-  per-install `updatePreference`. Automatic mode keeps the existing in-app
-  download/install flow on supported packages; Manual mode checks the fixed
-  stable feed without starting downloads or installing on quit, and reminds
-  once per available version. Switching to Manual cancels an in-flight
-  automatic download, including one whose check result arrives after the
-  preference changes, without dismissing the version. Switching back to
-  Automatic waits for cancellation cleanup before downloading that same
-  version again. Cancellation also aborts the active HTTP request, including
-  a redirected download. The pinned `builder-util-runtime@9.7.0` patch wires
-  its existing cancellation callback to the request's abort operation; remove
-  it once an upstream dependency version provides that behavior.
-  Defaults are Automatic for Windows NSIS, packaged macOS,
-  and Linux AppImage; Windows ZIP/portable and packages without
-  automatic-install support default to Manual. Windows ZIP/portable users can
-  explicitly opt into Automatic after a warning that the NSIS installer may
-  replace the extracted copy. Preference and last-reminded version use the
-  existing host-owned app settings JSON; neither is included in portable
-  configuration sync.
+- packaged builds carry no update controller, no feed configuration, and no
+  persisted update preference; a newer version is installed by replacing the
+  app (ADR 0349)
 
 ## 7. Remote target topology (post-MVP)
 

@@ -25,4 +25,4 @@
 | [computer-use.md](computer-use.md) | Granted native application control |
 
 - [Image generation and editing](21-image-generation.md)
-- [Portable configuration sync](22-config-sync.md)
+- [Portable configuration sync](22-config-sync.md) — retired by ADR 0350 / D693

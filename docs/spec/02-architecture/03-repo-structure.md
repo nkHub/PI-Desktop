@@ -33,7 +33,7 @@ PI-Desktop/
 │   ├── Cargo.toml
 │   └── src/                  # rpc/, tools/, plus one module per domain
 ├── packages/
-│ ├── shared/                 # IPC/protocol contracts, error codes, changelog
+│ ├── shared/                 # IPC/protocol contracts, error codes
 │ ├── i18n/                   # shipped UI catalogs plus locale helpers
 │ ├── agent-runtime/          # pi sidecar and runtime wrapper (bundled into the app)
 │ ├── agent-host/             # headless Agent Host module: admission, queue, approvals, event log
@@ -112,7 +112,6 @@ Cross-boundary contracts:
 - DTO types, split by domain under `src/types/` and re-exported from `types.ts`
 - error codes
 - protocol versioning
-- changelog entries surfaced in the app
 
 ### `packages/i18n`
 - English source catalog and shipped translated catalogs

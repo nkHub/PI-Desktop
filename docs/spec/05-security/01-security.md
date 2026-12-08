@@ -184,36 +184,15 @@ loopback or LAN endpoint, with plain `http` behind the relaxed network mode
 registry records, catalog bodies, redirect targets — keeps the public-only
 policy above.
 
-## 4.3 Portable configuration sync
+## 4.3 Portable configuration sync (retired)
 
-S3 configuration backup/sync is a Host Core network boundary. The renderer
-supplies connection secrets and the vault password only as transient IPC
-inputs, receives redacted status, and never owns the transport or vault key.
-Agent Runtime has no sync implementation. Host validates origin-only endpoints,
-rejects redirects and public plaintext HTTP, constrains paths, bounds streamed
-objects and KDF parameters, and requires strong conditional writes. LAN HTTP
-follows the shared relaxed network policy. There is no WebDAV or append-only
-fallback; only GET 404 is absence, never 403 or 502.
-
-Vault contents are authenticated ciphertext. S3 never receives the backup
-password or machine key. SigV4 uses scoped S3 credentials; bucket identity,
-request timing and object sizes remain visible. Credential export and import
-require opt-in. Raw exported secrets are absent from status, preview, conflict
-labels and logs. Provider/MCP secrets use the Host secret store; OAuth sessions
-and cookies are not portable. The local secret store uses encrypted files plus
-a colocated `.machine-key`, not an OS Keychain backend.
-
-Imported commands, endpoints, scripts, skills, plugins, and automations are
-staged behind a digest-bound local approval. Local paths and approvals are
-overlays, not shared entities. A new device therefore cannot execute a
-synchronized capability merely because its desired enabled flag was imported.
-Both operating modes preserve approval and mapping requirements. A backup run
-does not apply remote configuration. Password rewrapping does not revoke
-previously unlocked devices. Immutable objects are retained indefinitely; a
-30-entry history index is not a cloud storage limit. A server can still deny
-service or replay an old valid head to a fresh device with no trusted history.
-Per-file atomic replacement and import journaling do not constitute a
-whole-filesystem transaction.
+Retired by [ADR 0350](../../adr/0350-remove-cloud-config-sync.md) / D693. The
+encrypted S3 vault, its transport, its KDF parameters, its approval gate and
+its credential-export opt-in are deleted with the Settings → Cloud sync
+destination, so there is no configuration upload boundary to describe.
+Configuration, capability approvals and local path mappings stay on the
+machine that owns them; the secret store still uses encrypted files plus a
+colocated `.machine-key`, not an OS Keychain backend.
 
 ## 5. Command execution
 
@@ -252,36 +231,22 @@ whole-filesystem transaction.
   direct Node access, so marketplace plugins must be treated as unrestricted
   user-privileged code until capability sandboxing is implemented.
 
-## 7. Application update security (D120)
+## 7. Application update security (D120; superseded by ADR 0349)
 
-- Electron Main owns `electron-updater`; renderer IPC cannot provide or
-  override the fixed HTTPS GitHub owner/repository or releases URL.
-- The updater forces `allowPrerelease = false` so discovery always uses
-  GitHub's latest stable release rather than a same-channel prerelease pin.
-- Feed manifests bind artifacts with electron-builder hashes. An error,
-  unavailable feed, hash mismatch, or invalid updater state must not install.
-- Packaged macOS, Windows NSIS, and Linux AppImage download and install in-app
-  from the GitHub Releases feed. Linux deb/rpm and Windows ZIP detect a
-  release and open the fixed releases page. Legacy Windows portable
-  executables remain manual when `PORTABLE_EXECUTABLE_FILE` is present.
-- D126 tag releases publish Windows NSIS and Linux AppImage installers with
-  their update manifests, plus Linux deb/rpm packages and a Windows portable
-  ZIP. The NSIS and AppImage artifacts activate the existing in-app lanes.
-  The portable ZIP uses notify-and-link delivery and does not write
-  `latest.yml`. macOS tag artifacts are Developer ID-signed, notarized, and
-  stapled before upload; rollback and staged-rollout qualification remain
-  release follow-ups.
-- The client carries no GitHub token. A private or otherwise unreachable feed
-  fails closed; automatic failures stay ambient and explicit checks expose the
-  error.
+- No build downloads, verifies, or installs a release. The `electron-updater`
+  client, its feed configuration, and every renderer update surface are removed
+  by ADR 0349 / D692, so there is no feed URL to redirect and no installer
+  handoff to hijack. A newer version is installed by replacing the app.
+- The client carries no GitHub token, and no process contacts a release feed at
+  startup or on a schedule.
+- D126 tag releases publish Windows NSIS and Linux AppImage installers, Linux
+  deb/rpm packages, and a Windows portable ZIP, with the electron-builder feed
+  files beside them. The feed files are published for manual download only.
 - Neither macOS DMG nor ZIP ships first-launch guidance or an executable
   quarantine-clearing helper. GitHub tag artifacts remain Developer ID-signed,
   notarized, and stapled; opt-in unsigned builds are debug artifacts and do not
-  imply Gatekeeper qualification.
-- Localized product "what's new" text (D164/D345) is selected in Main from the
-  shipped changelog catalog and attached to `UpdateState.releaseNotes`. The
-  renderer cannot supply a notes URL, feed, or remote body; missing catalog
-  entries simply omit the section.
+  imply Gatekeeper qualification. Rollback and staged-rollout qualification
+  remain release follow-ups.
 - The Developer ID + notarization lane remains documented in the
   [release runbook](../06-delivery/06-release-runbook.md).
 

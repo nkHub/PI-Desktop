@@ -90,5 +90,5 @@ withdraws runtime resources but retains settings and private files.
 - `apps/desktop/electron/main/plugin-session-scope.ts`: invocation ownership
 - Verify restart recovery, settings defaults/patches, cross-plugin read refusal,
   scope/deny-list enforcement, and uninstall cleanup using existing plugin tests.
-- Backup/portable configuration has its own host contract; this layout does not
-  promise export of arbitrary plugin-private data.
+- Plugin-private data is never exported: the plugin manifest owns its
+  declarations and recreates them where the plugin is installed.

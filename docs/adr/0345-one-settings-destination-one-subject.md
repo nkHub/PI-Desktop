@@ -8,6 +8,10 @@
   [04-ux/06-settings-ia](../spec/04-ux/06-settings-ia.md) ·
   [04-ux/01-ui-ia](../spec/04-ux/01-ui-ia.md) ·
   [00-baseline §40](../spec/00-baseline.md)
+- Amended: [ADR 0350](0350-remove-cloud-config-sync.md) / D693 removes the
+  Cloud sync destination, so the directory is fourteen destinations and
+  fourteen rail rows. The one-subject rule, ordering and glyph rules here are
+  unchanged.
 
 ## Context
 

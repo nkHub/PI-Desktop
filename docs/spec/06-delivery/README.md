@@ -10,5 +10,5 @@
 | [04-e2e-test-plan.md](04-e2e-test-plan.md) | E2E test policy, gates, and traceability |
 | [e2e/](04-e2e-test-plan.md#scenario-catalogs) | E2E scenario catalogs, one file per product domain |
 | [05-change-checklist.md](05-change-checklist.md) | Practical checklist before finishing work |
-| [06-release-runbook.md](06-release-runbook.md) | Desktop release lanes, packaging, and mandatory shipped-locale changelog gate (D164/D345) |
+| [06-release-runbook.md](06-release-runbook.md) | Desktop release lanes, packaging, and the mandatory version-surface gate (D164/D260) |
 | [07-remote-control-rollout.md](07-remote-control-rollout.md) | Remote Agent Control rollout and acceptance |

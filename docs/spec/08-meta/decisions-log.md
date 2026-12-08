@@ -5475,3 +5475,46 @@ See ADR 0344.
 - AskTool questions and permission approvals are decided in the desktop UI only,
   and computer use loses its planned spoken entry point. See
   [ADR 0348](../../adr/0348-remove-live-voice.md).
+
+## 2026-12-08 — In-app update delivery is removed (D692)
+
+- This is a personal single-user build with no distribution channel, so nothing
+  consumed the update feed. `electron-updater`, the Main updater modules, the
+  `updates*` IPC channels and the `updatesState` event, the update banner, the
+  release-notes dialog, the Settings → About "Updates" row, the sidebar
+  build-chip dot, the "Check for Updates" menu item, and the whole bundled
+  release-notes catalog (`packages/shared/src/changelog*`) are deleted. A new
+  build is installed by replacing the app; see
+  [ADR 0349](../../adr/0349-remove-in-app-update-delivery.md).
+- The persisted settings fields `updatePreference`,
+  `lastNotifiedUpdateVersion`, and `updateDismissedVersion` are gone from the
+  TypeScript model and from the host-core RPC validation. A settings row written
+  by an older build still carrying them is ignored rather than rejected: the
+  write path neither validates nor reads unknown keys, so nothing fails and no
+  cleanup pass is required.
+- Signing, notarization, and GitHub Releases publishing stay as ADR 0289
+  decided, and electron-builder still emits `latest*.yml` beside each artifact.
+  Those files are now published for manual download only. Plugin auto-update and
+  the local-only crash reporter are untouched.
+
+## 2026-12-09 — Cloud config sync is removed (D693)
+
+- This is a personal single-user build, so nothing consumed the encrypted
+  portable-configuration lane. The Rust `config_sync` module, its
+  `configSync.*` RPC surface and scheduler, the Electron IPC module with its
+  `configSync.changed` / `configSync.progress` events, the Settings `sync`
+  destination with its five components, the shared types and channels, and the
+  `configSync` i18n block are deleted. See
+  [ADR 0350](../../adr/0350-remove-cloud-config-sync.md).
+- A skill package is still a skill package: a directory-shaped skill is
+  imported, scanned, moved, and deleted as before. The sibling-resource helpers
+  (`package_files`, `write_package_files`, `MAX_SKILL_RESOURCE_BYTES`,
+  `MAX_SKILL_PACKAGE_FILES`, `MAX_SKILL_PACKAGE_BYTES`) existed only to serve
+  config sync and are removed with it.
+- No migration runs and no SQLite schema changed: config sync kept its
+  configuration in the Host `kv` store and its state as encrypted files. A
+  configuration file written by the old destination is no longer read, and
+  settings it wrote are inert.
+- The JEV secret broker, remote hosts / RACP, plugin marketplace auto-update,
+  and the local crash reporter are separate subjects and are untouched.
+

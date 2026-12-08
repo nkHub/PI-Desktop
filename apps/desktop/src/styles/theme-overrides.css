@@ -126,7 +126,7 @@
   background: transparent;
 }
 
-/* Build chip: quiet by default, accented only when an update is actionable. */
+/* Build chip: the version label doubles as the Settings entry point. */
 .footer-build {
   display: inline-flex;
   min-width: 0;
@@ -155,19 +155,6 @@
   white-space: nowrap;
 }
 
-.footer-build.has-update {
-  color: var(--ds-text-primary);
-}
-
-.footer-build-dot {
-  width: 5px;
-  height: 5px;
-  flex: 0 0 auto;
-  border-radius: var(--radius-full);
-  background: var(--ds-accent);
-}
-
-/* Footer Settings entry: a labelled row on the sidebar's 32px control line. */
 .footer-settings {
   display: inline-flex;
   min-width: 0;

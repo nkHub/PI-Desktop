@@ -30,7 +30,6 @@ import { registerSessionIpc } from "./session-ipc";
 import { registerSettingsIpc } from "./settings-ipc";
 import { registerSidebarCollaborationIpc } from "./sidebar-collaboration-ipc";
 import { registerStorageIpc } from "../storage/ipc";
-import { registerConfigSyncIpc } from "./config-sync-ipc";
 import { registerBackgroundTasksIpc } from "./background-tasks-ipc";
 import { registerSkillsIpc } from "./skills-ipc";
 import { registerAgentImportIpc } from "./agent-import-ipc";
@@ -122,7 +121,6 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     togglePluginLauncher,
     openPluginMarket,
     safeOpenExternal,
-    updater,
     dataDir,
     activeTurns,
     completionNoticeTurns,
@@ -275,7 +273,6 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     getPluginLauncherWindow,
     togglePluginLauncher,
     safeOpenExternal,
-    updater,
   });
   registerStorageIpc({ registrar, getMainWindow, restart: dependencies.restartForStorage });
   registerNotificationIpc({
@@ -328,13 +325,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     applyPreventScreenSleep,
     applyKeepAwakeWhileRunning,
     applyForegroundCacheWarming,
-    applyUpdatePreference: (preference) => updater.setPreference(preference),
     resolveEffectiveCommandShell,
-  });
-  registerConfigSyncIpc({
-    registrar,
-    getHost,
-    sendToRenderer,
   });
   registerBackgroundTasksIpc({
     registrar,

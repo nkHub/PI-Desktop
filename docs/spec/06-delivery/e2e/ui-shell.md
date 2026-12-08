@@ -541,14 +541,12 @@
   the application-menu title is PI-Desktop, open About PI-Desktop, and inspect
   its name, version, and icon. Then open every system menu and invoke New Task, Open
   Project, Settings, global search, sidebar toggle, editing,
-  zoom/fullscreen, Window, Help, Logs, and Check for Updates actions. Verify
-  the update status reports that the current fixture version is up to date.
+  zoom/fullscreen, Window, Help, and Logs actions.
   2) On Windows/Linux, confirm no File/Edit/View/Window/Help menubar appears
   inside the window and the left-side navigation occupies the reclaimed
   titlebar space. Verify F10 and Shift+F10 are not consumed by shell chrome;
   exercise New Task, Open Project, Settings, close-window, zoom, fullscreen,
-  global search (Cmd/Ctrl+K and Cmd/Ctrl+Shift+P), sidebar, and standard editing shortcuts. Invoke
-  Check for Updates from Settings -> Info with the same status result.
+  global search (Cmd/Ctrl+K and Cmd/Ctrl+Shift+P), sidebar, and standard editing shortcuts.
   3) Close the macOS window, immediately invoke two native menu
   commands, and acknowledge renderer readiness after the replacement loads.
   Verify one window and one delivery per command. 4) On Windows/Linux, repeat
@@ -581,9 +579,7 @@
   open the native control band and that toggle overlay the panel header; the
   header ends its box before the band, so the resource tabs and close controls stay clear of the
   toggle and neither the window controls nor resource close sit under a drag
-  rectangle. Check for Updates
-  invokes the allowlisted update command from the macOS system menu and the
-  Settings surface and shows the resulting up-to-date state. Replacement-window
+  rectangle. Replacement-window
   commands wait for renderer readiness without
   creating duplicate windows or losing events. No Main, Settings, or work-panel
   drag rectangle overlaps the reserved control zone. The 120px control band is
@@ -1384,8 +1380,7 @@
   band with no separator. A labelled Settings entry sits on the left and the
   build/version chip is right-aligned; nothing else is in the footer.
 - Clicking Settings opens the Settings dialog over the current page.
-- Clicking the build/version chip checks for updates when current, or opens
-  Settings → Info when an actionable update is available.
+- Clicking the build/version chip opens Settings → Info.
 - Traffic lights sit at Codex `{x:16,y:16}` with a 46px toolbar; the expanded
   macOS sidebar places Collapse sidebar at the right in that same
   row, with no Logo/Home brand or back/forward buttons.
@@ -1620,8 +1615,7 @@
 - Rail order is exactly Appearance / 外观, Conversation / 对话,
   Shortcuts / 快捷键, Voice / 语音, Behavior / 行为, Models / 模型,
   Instructions / 指令, Skills / 技能, MCP, Subagents / 子智能体,
-  Projects / 项目, System / 系统, Cloud sync / 云同步,
-  Remote Hosts / 远程主机, and Info / 信息;
+  Projects / 项目, System / 系统, Remote Hosts / 远程主机, and Info / 信息;
   the rows are grouped under muted Preferences / 偏好, Agent / 智能体,
   Workspace / 工作区, and System / 系统 headings without divider lines,
   duplicate destinations, or placeholder rows. The selected page keeps its
@@ -1729,8 +1723,8 @@
 - Expect the working theme selector without inert toggle or open-target rows.
 - Expect Appearance in General and Permissions + Defaults in AI. The rail
   contains General, AI, Shortcuts, Instructions, Models, Skills, MCP,
-  Subagents, Projects, Cloud sync and Remote Hosts (both Experimental in all
-  builds), and Info. Voice may appear between AI and
+  Subagents, Projects, and Remote Hosts (Experimental in all builds), and Info.
+  Voice may appear between AI and
   builds with developer mode on; plugin-contributed destinations follow the
   core groups. There is no Import destination.
 - Resize between 800px, 1200px, and 1600px widths; the content cards fill the
@@ -1969,23 +1963,11 @@
 - Restart and reopen one of the marked sessions from the sidebar. Its unread
   indicator clears and the other session stays marked.
 
-## US-UI-66 Application update notice layout
-- In a conversation with the docked composer visible, exercise manual
-  `available`, in-app `downloading`, and `downloaded` update fixtures in light
-  and dark themes at default and minimum supported window sizes. Grow the
-  composer draft to its maximum visible height.
-- Expect one compact update notice below the titlebar in the main pane's
-  top-right safe area. It never intersects the composer, including while the
-  draft grows, and it does not cover an open work panel.
-- Expect a stable update icon/title/message hierarchy, determinate progress for
-  `downloading`, the applicable View release or Restart to update action, and a
-  24px dismiss control with an accessible name. Dismissing one status stage
-  does not suppress a later stage for the same version.
-- When the fixture includes `releaseNotes`, expect a "What's new" section under
-  the status message on both the banner and Settings → Info Updates row, using
-  the product UI locale (EN or zh-CN). A fixture without notes omits the
-  section. Switching language re-resolves the same version's notes without a
-  new check.
+## US-UI-66 Application update notice layout — retired
+- There is no update notice, banner, or Settings → Info Updates row. In-app
+  update delivery is removed by ADR 0349 / D692, so no fixture can surface an
+  `available`, `downloading`, or `downloaded` state, and no release notes are
+  rendered.
 
 ## US-UI-67 Distinct sidebar task status indicators (D135)
 - In light and dark themes, keep session B selected while session A progresses
@@ -3132,8 +3114,8 @@ PowerShell-launched fixture; activation must not restore the native outline.
      fallback, without restarting the app. Select Custom again. Confirm the URL
      and Bypass entered in step 3 come back from `AppSettings.networkProxy`,
      which kept them while System was selected.
-- **Expected**: Custom covers model calls, marketplace, updates, plugin
-  `net.fetch`, and the in-app browser. System covers provider and marketplace
+- **Expected**: Custom covers model calls, marketplace, plugin `net.fetch`, and
+  the in-app browser. System covers provider and marketplace
   requests through Electron's OS/PAC resolver. Workspace Bash `env` does not
   show `HTTP_PROXY` / `ALL_PROXY` from the setting. TLS verification remains
   enabled on all routes. OAuth still opens the system
@@ -3770,7 +3752,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
 - **Steps:**
   1. Open Settings. The rail lists Appearance, Conversation, Shortcuts, Voice,
      Behavior, Models, Instructions, Skills, MCP, Subagents, Projects, System,
-     Cloud sync, Remote Hosts, Info, in four titled clusters.
+     Remote Hosts, Info, in four titled clusters.
   2. Visit Appearance: Interface (theme, language, font, font size, and on
      macOS translucency), Sidebar with its two indented sub-switches, Radial
      context menu, Startup. No network, storage, power or close-behavior card.

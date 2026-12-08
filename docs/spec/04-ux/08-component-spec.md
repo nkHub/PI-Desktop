@@ -253,10 +253,9 @@ Outer frame that positions Topbar, Sidebar, MainChat, and WorkPanel. Owns resize
   `window.setBackgroundColor` IPC nor the post-creation background paint touches
   it, because a colour over the transparent backing flattens the material.
 - The macOS system menu exposes New Task, Open Project, Settings, Command
-  Palette, Sidebar, standard editing, zoom/fullscreen, window, Help, Logs, and
-  Check for Updates actions. Windows/Linux expose equivalent product actions
-  through in-app controls and keyboard shortcuts, with update checks in
-  Settings -> Info.
+  Palette, Sidebar, standard editing, zoom/fullscreen, window, Help, and Logs
+  actions. Windows/Linux expose equivalent product actions through in-app
+  controls and keyboard shortcuts.
 - When Settings -> Info -> Developer mode is enabled, the macOS View menu
   additionally exposes the native developer-tools role. All platforms expose
   F12, and Windows/Linux also expose Ctrl+Shift+I; the commands and Settings
@@ -610,8 +609,7 @@ visually distinct from list content.
   stacking contexts, so an expanded sidebar cannot cover the surface or its
   close/cancel controls.
 - The footer action group stays on the left and the build/version chip stays
-  right-aligned; clicking the chip checks for updates or opens the available
-  release in Settings
+  right-aligned; the chip reads as the app version and opens Settings -> Info
 - Click Collapse sidebar at the right of the header row to collapse the sidebar.
   Global search opens from the conversation topbar, shortcuts, and application
   menu; the expanded sidebar header does not host a search control
@@ -4665,7 +4663,7 @@ Sidebar footer                                        Popover (360px max)
   are intentionally silent.
 - At most 200 newest rows are retained globally. There is no pagination,
   scheduled notification source, durable permission-notification source,
-  preferences page, notification permission prompt, or cloud sync. Interactive
+  preferences page, or notification permission prompt. Interactive
   prompt banners are transient native surfaces outside the inbox.
 
 ---

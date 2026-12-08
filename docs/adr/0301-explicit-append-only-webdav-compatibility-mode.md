@@ -1,6 +1,6 @@
 # ADR 0301: Explicit append-only WebDAV compatibility mode
 
-- Status: Superseded by [S3-only configuration backup and sync](s3-only-configuration-backup-sync.md)
+- Status: Superseded by [ADR 0350](0350-remove-cloud-config-sync.md); the S3-only decision that superseded this record is also removed
 - Date: 2026-09-22
 - Amends: ADR 0300
 

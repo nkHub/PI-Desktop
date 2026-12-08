@@ -1,7 +1,6 @@
 mod background_continuations;
 mod background_jobs;
 mod computer_rpc;
-mod config_sync_rpc;
 mod file_batches;
 mod gen_ui;
 mod market_browse_rpc;
@@ -400,24 +399,6 @@ pub async fn serve(state: Arc<Mutex<AppState>>) -> Result<()> {
             return Err(anyhow!("host stdin reader unavailable: {error}"));
         }
     };
-    let config_sync_scheduler = tokio::spawn({
-        let state = state.clone();
-        let tx = tx.clone();
-        async move {
-            // The host owns a short local debounce clock; remote polling is
-            // gated inside the engine to five minutes when no local change is
-            // pending. This lets a quiet app settle filesystem edits without
-            // turning every tick into a WebDAV request.
-            let mut interval = tokio::time::interval(Duration::from_secs(30));
-            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            loop {
-                interval.tick().await;
-                let _ =
-                    crate::config_sync::engine::sync_if_enabled(state.clone(), tx.clone()).await;
-            }
-        }
-    });
-
     let mut input_error = None;
     let mut writer_done = false;
     'serve: loop {
@@ -532,8 +513,6 @@ pub async fn serve(state: Arc<Mutex<AppState>>) -> Result<()> {
         }
     }
 
-    config_sync_scheduler.abort();
-    let _ = config_sync_scheduler.await;
     background_change_task.abort();
     let _ = background_change_task.await;
     {
@@ -584,13 +563,13 @@ const RPC_TOOL_BUDGET_GRACE_MS: u64 = 90_000;
 /// so the cap matches that order.
 const RPC_PERMISSION_WAIT_CAP_MS: u64 = 120_000;
 
-/// Budget for one request. `configSync.syncNow` has no aggregate wall-clock
-/// deadline because the Host owns a multi-step cloud operation. A marketplace
-/// install bounds the time before its last safe point. `tools.execute` follows
-/// its own effective tool timeout (plus permission cap and grace).
+/// Budget for one request. A marketplace install has no aggregate wall-clock
+/// deadline because the Host owns the multi-step operation and bounds the time
+/// before its last safe point. `tools.execute` follows its own effective tool
+/// timeout (plus permission cap and grace).
 fn request_budget_ms(method: &str, params: &Value) -> Option<u64> {
-    if matches!(method, "configSync.syncNow" | "market.install") {
-        // These Host-owned operations manage their own I/O and completion.
+    if method == "market.install" {
+        // This Host-owned operation manages its own I/O and completion.
         return None;
     }
     if !matches!(method, "tools.execute" | "tools.workspaceExecute") {
@@ -711,26 +690,6 @@ fn response_for(
         result: None,
         error: Some(error),
     }
-}
-
-fn config_sync_rpc_err(error: impl ToString) -> JsonRpcError {
-    let message = error.to_string();
-    let error_code = message
-        .split_once(':')
-        .map(|(code, _)| code.trim())
-        .unwrap_or("INTERNAL")
-        .to_string();
-    let code = match error_code.as_str() {
-        "CONFIG_SYNC_INVALID" | "CONFIG_SYNC_LIMIT_EXCEEDED" => 1002,
-        "CONFIG_SYNC_LOCKED" => 1001,
-        "CONFIG_SYNC_CONFLICT" => 1008,
-        "CONFIG_SYNC_UNSUPPORTED" => 1002,
-        "CONFIG_SYNC_SECURITY" => 1003,
-        "CONFIG_SYNC_CRYPTO" | "CONFIG_SYNC_MAPPING_REQUIRED" => 1002,
-        "CONFIG_SYNC_REMOTE" => 1000,
-        _ => 1000,
-    };
-    rpc_err(code, message, &error_code)
 }
 
 fn provider_rpc_err(error: impl ToString) -> JsonRpcError {
@@ -1174,52 +1133,6 @@ fn validate_settings_value(value: &Value) -> Result<(), JsonRpcError> {
             prompt_enhancement_template_error("promptEnhancementUserTemplate", template_value)
         {
             return Err(rpc_err(1002, message, "INVALID_PARAMS"));
-        }
-    }
-    if let Some(preference) = object.get("updatePreference") {
-        if !matches!(preference.as_str(), Some("automatic") | Some("manual")) {
-            return Err(rpc_err(
-                1002,
-                "updatePreference must be automatic or manual",
-                "INVALID_PARAMS",
-            ));
-        }
-    }
-    if let Some(version) = object.get("lastNotifiedUpdateVersion") {
-        let Some(version) = version.as_str() else {
-            return Err(rpc_err(
-                1002,
-                "lastNotifiedUpdateVersion must be a non-empty string",
-                "INVALID_PARAMS",
-            ));
-        };
-        if version.trim().is_empty() || version.len() > 128 {
-            return Err(rpc_err(
-                1002,
-                "lastNotifiedUpdateVersion must contain 1 to 128 characters",
-                "INVALID_PARAMS",
-            ));
-        }
-    }
-    if let Some(version) = object.get("updateDismissedVersion") {
-        match version {
-            serde_json::Value::Null => {}
-            serde_json::Value::String(version) => {
-                if version.trim().is_empty() || version.len() > 128 {
-                    return Err(rpc_err(
-                        1002,
-                        "updateDismissedVersion must contain 1 to 128 characters",
-                        "INVALID_PARAMS",
-                    ));
-                }
-            }
-            _ => {
-                return Err(rpc_err(
-                    1002,
-                    "updateDismissedVersion must be a string or null",
-                    "INVALID_PARAMS",
-                ));
-            }
         }
     }
     if let Some(infinite_retry) = object.get("infiniteProviderRetry") {
@@ -1971,12 +1884,6 @@ async fn handle_request(
             let st = state.lock().await;
             check_request_authorization(&st)?;
         }
-    }
-
-    if method.starts_with("configSync.") {
-        return config_sync_rpc::handle(state, method, params, tx)
-            .await
-            .map_err(config_sync_rpc_err);
     }
 
     if method.starts_with("backgroundContinuations.") {
@@ -6051,10 +5958,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn config_sync_request_has_no_wall_clock_budget() {
-        assert_eq!(request_budget_ms("configSync.syncNow", &json!({})), None);
-    }
     #[test]
     fn request_budget_for_tools_execute_follows_tool_timeout() {
         // The real wire shape: ToolsExecuteParams is serde-renamed to
@@ -11475,32 +11378,6 @@ mod update_settings_tests {
             assert!(
                 validate_settings_value(&json!({"foregroundCacheWarmingEnabled": enabled})).is_ok()
             );
-        }
-    }
-
-    #[test]
-    fn validates_update_preference_and_reminder_version() {
-        for value in [
-            json!({}),
-            json!({"updatePreference": "automatic"}),
-            json!({"updatePreference": "manual"}),
-            json!({"lastNotifiedUpdateVersion": "0.15.9"}),
-            json!({"updateDismissedVersion": "0.15.9"}),
-            json!({"updateDismissedVersion": null}),
-        ] {
-            assert!(validate_settings_value(&value).is_ok(), "{value}");
-        }
-        for value in [
-            json!({"updatePreference": "sometimes"}),
-            json!({"updatePreference": null}),
-            json!({"lastNotifiedUpdateVersion": "  "}),
-            json!({"lastNotifiedUpdateVersion": 12}),
-            json!({"lastNotifiedUpdateVersion": "x".repeat(129)}),
-            json!({"updateDismissedVersion": "  "}),
-            json!({"updateDismissedVersion": 12}),
-            json!({"updateDismissedVersion": "x".repeat(129)}),
-        ] {
-            assert!(validate_settings_value(&value).is_err(), "{value}");
         }
     }
 }

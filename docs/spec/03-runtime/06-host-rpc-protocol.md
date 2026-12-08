@@ -1525,46 +1525,12 @@ Stored workspace bindings use the existing project canonicalization contract on 
 
 ### Cloud configuration sync
 
-The Host exposes the `configSync.getState`, `configSync.test`,
-`configSync.configure`, `configSync.syncNow`, `configSync.pause`,
-`configSync.unlock`, `configSync.approve`, `configSync.reject`,
-`configSync.mapProject`, `configSync.listHistory`, `configSync.restore`,
-`configSync.changePassword`, and
-`configSync.disconnect` methods through the existing Electron Host bridge.
-These methods operate on the Host-owned encrypted S3 vault and explicit
-portable-domain adapters. Connection input uses `endpoint`, `region`, `bucket`,
-`prefix`, `accessKeyId`, optional `secretAccessKey` and `sessionToken`,
-`pathStyle`, and `mode: "sync" | "backup"`. The former WebDAV fields are
-rejected. Omitted credential fields mean reuse for the exact connection;
-an empty token clears it. Responses contain no secrets or vault keys.
-
-`configSync.test` proves reliable conditional writes with a random temporary
-object and verifies cleanup. It returns `{ ok: true, conditionalWrites: true }`
-or an error, never an append-only capability result. `configure` performs the
-same probe and creates or unlocks the vault without applying remote settings.
-
-`configSync.syncNow` runs the saved mode. Sync reconciles shared, observed and
-remote state before conditional publication and local application. Backup
-publishes only a local snapshot to its separate head. Publication precondition
-failures restart from the latest head, never an unconditional overwrite.
-
-`configSync.syncNow` has no aggregate request deadline: the Host owns the
-multi-step operation, and renderer route navigation does not cancel it. A
-reopened Settings page reads the Host's current `syncing` state. Individual S3
-requests remain bounded; Host shutdown is still the lifecycle boundary.
-
-`configSync.listHistory` returns at most 30 indexed entries for the saved mode.
-It returns metadata only, and is not broadcast as a `configSync.changed` state.
-Sync `restore` requires `acknowledgePropagation: true` and publishes a new
-shared revision. Backup restore is local only and leaves remote heads intact.
-Both save a local recovery point and keep sensitive activation pending.
-`changePassword` CAS-rewraps the same key; it does not revoke unlocked devices.
-
-State responses and `configSync.changed` include `mode` and S3 connection
-metadata. Approval/rejection remain digest-bound. Only the new S3 format is
-supported; there is no old-data detection or migration. Disconnect removes
-only current S3 credentials, keys and local sync metadata/staging; unrelated
-files and remote objects remain intact. See `22-config-sync.md`.
+Retired by ADR 0350 / D693. The Host exposes no `configSync.*` method: the
+thirteen methods listed in earlier revisions of this section, the encrypted S3
+vault behind them, the 30-second `config_sync_scheduler`, and the
+`request_budget_ms` exception for `configSync.syncNow` are all deleted with
+`crates/host-core/src/config_sync/` and `rpc/config_sync_rpc.rs`. See
+`22-config-sync.md` §2 for the retired method names.
 
 
 ## Host file batch admission (version 1)

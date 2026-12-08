@@ -51,11 +51,11 @@ Import sessions from other local agents, prepare file references in the
 composer, use the work panel for review/browser/files, manage
 notifications, and run scheduled prompts manually or on a remembered cadence.
 
-### H. Portable configuration sync
+### H. Portable configuration sync (retired)
 
-Configure an encrypted S3 vault for portable preferences and user-owned
-capabilities, review category and credential inclusion, and reconcile changes
-across devices without synchronizing conversation history or source files.
+Retired by [ADR 0350](../../adr/0350-remove-cloud-config-sync.md) / D693. The
+encrypted S3 vault and the Settings → Cloud sync destination are deleted;
+configuration stays local to each machine.
 
 ## 4. Current shipped scope
 
@@ -78,8 +78,6 @@ across devices without synchronizing conversation history or source files.
 - Extensions page: local plugins, marketplace packages, MCP, Skills, and
   Subagents with activation scopes
 - Scheduled task records with manual execution and cadence metadata
-- Host-owned encrypted S3 configuration backup/sync with category selection,
-  conditional-write probing, three-way merge, and local activation review
 - Rust host core skeleton for privileged operations
 
 ## 5. Out of scope (current phase)
@@ -141,5 +139,5 @@ the internal `page = "chat"` route value; that value is not an operating mode.
 |---|---|---|
 | macOS Apple Silicon | Published | Primary development and acceptance platform; signing/notarization remains credential-gated |
 | macOS Intel | Published | Native x64 DMG/ZIP release lane; signing/notarization remains credential-gated |
-| Windows x64 | Published | NSIS installer, portable ZIP, and in-app update lane for NSIS; native qualification continues |
-| Linux x64 and arm64 | Published | AppImage, deb, and rpm packages; AppImage update lane; glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36+); native qualification continues |
+| Windows x64 | Published | NSIS installer and portable ZIP; native qualification continues |
+| Linux x64 and arm64 | Published | AppImage, deb, and rpm packages; glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36+); native qualification continues |

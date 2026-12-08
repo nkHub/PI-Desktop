@@ -1,7 +1,5 @@
 import { sidebarModuleVisible } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
-import { useUpdateState } from "../hooks/use-update-state";
-import { api } from "../lib/api";
 import { usePluginBrowseState } from "../features/plugins/browse-state";
 import {
   SidebarPluginEntries,
@@ -110,28 +108,13 @@ export function SidebarFooter() {
   const settingsOpen = useAppStore((s) => s.settingsOpen);
   const openSettings = useAppStore((s) => s.openSettings);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
-  const setSettingsAnchor = useAppStore((s) => s.setSettingsAnchor);
   const version = useAppStore((s) => s.version);
   const showBuildVersion = useAppStore((s) =>
     sidebarModuleVisible(s.settings?.sidebarModules, "buildVersion"),
   );
-  const update = useUpdateState();
-
-  // An update only earns the accent dot once it is actionable — a pending
-  // check or a failed one keeps the chip quiet.
-  const updateReady =
-    update?.status === "available" || update?.status === "downloaded";
-  const appVersion = update?.currentVersion || version?.version || "";
-  const buildLabel = updateReady
-    ? `v${update?.availableVersion ?? appVersion}`
-    : update?.status === "checking"
-      ? t("updates.checking")
-      : appVersion
-        ? `v${appVersion}`
-        : t("nav.buildUnknown");
-  const buildTitle = updateReady
-    ? t("updates.available", { version: update?.availableVersion ?? "" })
-    : t("nav.checkForUpdates");
+  const appVersion = version?.version || "";
+  const buildLabel = appVersion ? `v${appVersion}` : t("nav.buildUnknown");
+  const buildTitle = buildLabel;
 
   return (
     <div className="sidebar-footer no-drag">
@@ -150,25 +133,13 @@ export function SidebarFooter() {
       {showBuildVersion && (
         <TooltipButton
           type="button"
-          className={`footer-build ${updateReady ? "has-update" : ""}`}
+          className="footer-build"
           data-nav="build"
           tooltip={buildTitle}
           ariaLabel={buildTitle}
-          onClick={() => {
-            if (updateReady) {
-              setSettingsAnchor("updates.title");
-              setSettingsTab("about");
-              return;
-            }
-            void (async () => {
-              try {
-                await api.updatesCheck();
-              } catch { /* ignore */ }
-            })();
-          }}
+          onClick={() => setSettingsTab("about")}
         >
           <span className="footer-build-version">{buildLabel}</span>
-          {updateReady ? <span className="footer-build-dot" aria-hidden /> : null}
         </TooltipButton>
       )}
     </div>

@@ -76,7 +76,8 @@
   bundles their runtime code and lazy assets into `out/renderer`.
 - Electron Main bundles pure-JS workspace packages. Packages that require
   runtime module resolution or a native ABI remain production dependencies;
-  the current external set includes only `electron-updater`.
+  the current external set is `jiti` (with `jiti/static`),
+  `@picovoice/pvrecorder-node`, and `transcribe-cpp`.
 - `Resources/agent-runtime/sidecar.js` is the only independent pi sidecar
   bundle. The complete `@pi-desktop/agent-runtime` package tree must not be
   copied into ASAR as a second runtime.

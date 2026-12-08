@@ -101,7 +101,7 @@ test("Settings is a dialog over the current page, not a route", () => {
   assert.equal(h.get().settingsTab, "about");
   assert.equal(h.get().settingsTabNonce, 1);
 
-  h.get().setSettingsAnchor("updates.title");
+  h.get().setSettingsAnchor("nav.settings");
   h.get().closeSettings();
   assert.equal(h.get().settingsOpen, false);
   assert.equal(h.get().settingsAnchor, null, "a pending anchor does not outlive the dialog");

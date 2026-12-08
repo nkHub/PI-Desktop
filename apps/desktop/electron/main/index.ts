@@ -46,7 +46,6 @@ import {
   catalogModelConfigFor,
 } from "./models-dev-catalog";
 import { VendorOAuth } from "./oauth";
-import { AppUpdaterController } from "./updater";
 import {
   WINDOW_MIN_HEIGHT,
   WINDOW_MIN_WIDTH,
@@ -245,32 +244,6 @@ const inflightCheckpointer = new InflightCheckpointer(async (checkpoint) => {
     },
     5_000,
   );
-});
-
-const updater = new AppUpdaterController({
-  logger,
-  send: sendToRenderer,
-  currentVersion: APP_VERSION,
-  isPackaged: !isDevelopmentBuild,
-  getLocale: () => mainState.updaterLocale,
-  readUpdateSettings: async () => {
-    const host = getHost();
-    if (!host?.isAvailable()) throw new Error("host unavailable");
-    return host.call<{
-      updatePreference?: unknown;
-      lastNotifiedUpdateVersion?: unknown;
-    }>("settings.get");
-  },
-  persistLastNotifiedVersion: async (version) => {
-    const host = getHost();
-    if (!host?.isAvailable()) throw new Error("host unavailable");
-    await host.call("settings.set", { lastNotifiedUpdateVersion: version });
-  },
-  persistDismissedVersion: async (version) => {
-    const host = getHost();
-    if (!host?.isAvailable()) throw new Error("host unavailable");
-    await host.call("settings.set", { updateDismissedVersion: version });
-  },
 });
 
 /**
@@ -542,7 +515,6 @@ applicationLifecycle = createApplicationLifecycle({
   pluginViews,
   plugins,
   logger,
-  refreshReleaseNotes: () => updater.refreshReleaseNotes(),
   applyPluginLauncherShortcut: applyPluginLauncherShortcutForLifecycle,
   applyToggleWindowShortcut: applyToggleWindowShortcutForLifecycle,
   broadcastPluginPanelEvent,
@@ -984,7 +956,6 @@ function registerIpc() {
      * handled once instead of by the launcher IPC. */
     openPluginMarket: () => dispatchApplicationMenuCommand("openPluginMarket"),
     safeOpenExternal,
-    updater,
     dataDir,
     activeTurns,
     completionNoticeTurns,
@@ -1106,7 +1077,6 @@ registerApplicationStartup({
   state: startupState,
   dataDir,
   logger,
-  updater,
   modelsDevCatalog,
   plugins,
   isSessionBusy,
@@ -1158,7 +1128,6 @@ registerShutdownHandlers({
   browserHost,
   pluginViews,
   composerSuggestion: pluginServices.composerSuggestion,
-  updater,
   logger,
   confirmQuitDialog,
   disposePowerSaveBlockers,

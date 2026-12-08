@@ -73,7 +73,6 @@ test("new files, tests, declarative data, exemptions, and unbudgeted files are s
     { path: "crates/x/src/db/tests.rs", loc: 3_000 },
     { path: "crates/x/src/rpc/modes_rpc_tests.rs", loc: 3_000 },
     { path: "scripts/e2e/composer-paste.tsx", loc: 2_000 },
-    { path: "packages/shared/src/changelog-en.ts", loc: 9_000 },
     { path: "packages/i18n/src/locales/en/index.ts", loc: 9_000 },
     { path: "packages/s/src/types.d.ts", loc: 9_000 },
     { path: "scripts/big.mjs", loc: 9_000 },
@@ -93,7 +92,6 @@ test("path classification", () => {
   assert.equal(sizeBudgetFor("a/b.rs"), 1_000);
   assert.equal(sizeBudgetFor("a/b.d.ts"), null);
   assert.equal(sizeBudgetFor("a/b.mjs"), null);
-  assert.equal(isDeclarativeDataPath("packages/shared/src/changelog-zh-CN.ts"), true);
   assert.equal(isDeclarativeDataPath("packages/i18n/src/locales/ko/index.ts"), true);
   assert.equal(isDeclarativeDataPath("apps/desktop/electron/main/models-dev-catalog.ts"), false);
 });

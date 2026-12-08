@@ -20,13 +20,10 @@ export function isTestSourcePath(filePath) {
   return name === "tests.rs" || name.endsWith("_tests.rs") || name.endsWith("_test.rs");
 }
 
-// Declarative data grows with product copy and release notes; it is exempt
-// from source-size budgets per AGENTS.md section 7.
+// Declarative data grows with product copy; it is exempt from source-size
+// budgets per AGENTS.md section 7.
 export function isDeclarativeDataPath(filePath) {
-  return (
-    filePath.startsWith("packages/i18n/src/locales/") ||
-    /^packages\/shared\/src\/changelog-[A-Za-z-]+\.ts$/.test(filePath)
-  );
+  return filePath.startsWith("packages/i18n/src/locales/");
 }
 
 export function sizeBudgetFor(filePath) {

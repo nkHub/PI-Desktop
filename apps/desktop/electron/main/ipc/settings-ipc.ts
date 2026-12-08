@@ -1,4 +1,4 @@
-import { IPC, isSubagentStyle, type UpdatePreference } from "@pi-desktop/shared";
+import { IPC, isSubagentStyle } from "@pi-desktop/shared";
 import type { AgentSidecar } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
 import type { IpcRegistrar } from "./types";
@@ -40,7 +40,6 @@ export type SettingsIpcDependencies = {
   applyPreventScreenSleep: (settings?: { preventScreenSleep?: unknown } | null) => void;
   applyKeepAwakeWhileRunning: (settings?: { keepAwakeWhileRunning?: unknown } | null) => void;
   applyForegroundCacheWarming: (settings?: { foregroundCacheWarmingEnabled?: unknown } | null) => void;
-  applyUpdatePreference: (preference: UpdatePreference) => void;
   resolveEffectiveCommandShell: () => Promise<unknown>;
 };
 
@@ -61,7 +60,6 @@ export function registerSettingsIpc({
   applyPreventScreenSleep,
   applyKeepAwakeWhileRunning,
   applyForegroundCacheWarming,
-  applyUpdatePreference,
   resolveEffectiveCommandShell,
 }: SettingsIpcDependencies): void {
   let host: HostProcess | null = null;
@@ -106,11 +104,6 @@ export function registerSettingsIpc({
     const style = validatedSettings?.subagentStyle;
     if (isSubagentStyle(style)) {
       sendToRenderer(IPC.event.settingsChanged, { subagentStyle: style });
-    }
-    const updatePreference = (validatedSettings as { updatePreference?: unknown })
-      .updatePreference;
-    if (updatePreference === "automatic" || updatePreference === "manual") {
-      applyUpdatePreference(updatePreference);
     }
     if (typeof (validatedSettings as { keepAwakeWhileRunning?: unknown })
       .keepAwakeWhileRunning === "boolean") {

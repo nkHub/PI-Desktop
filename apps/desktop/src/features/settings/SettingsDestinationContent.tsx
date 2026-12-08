@@ -9,7 +9,6 @@ import { AgentSkillsPage } from "../../components/settings/AgentSkillsPage";
 import { AgentMcpPage } from "../../components/settings/AgentMcpPage";
 import { AgentSubagentsPage } from "../../components/settings/AgentSubagentsPage";
 import { RemoteHostsPage } from "../../components/settings/RemoteHostsPage";
-import { ConfigSyncPage } from "../../components/settings/ConfigSyncPage";
 import { AgentInstructionsSection } from "./agent-sections";
 import { AboutSettings } from "./pages/AboutSettings";
 import { AgentBehaviorSettings } from "./pages/AgentBehaviorSettings";
@@ -119,7 +118,6 @@ export function SettingsDestinationContent({
 
       {tab === "projects" && <ProjectsPage />}
 
-      {tab === "sync" && !tabHidden && <ConfigSyncPage />}
 
       {tab === "remoteHosts" && !tabHidden && <RemoteHostsPage />}
 

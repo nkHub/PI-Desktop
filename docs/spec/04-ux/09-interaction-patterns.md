@@ -685,60 +685,15 @@ no eligible rows the sidebar does not request the collaboration list.
   maximized or before a pending bounds-save debounce completes. Panel width
   remains fixed rather than being responsively clamped.
 
-### 1.9 Application updates (D120)
+### 1.9 Application updates (D120; superseded by ADR 0349)
 
-- Electron Main checks the fixed release feed 15 seconds after packaged app
-  startup and every 6 hours afterward. Development builds remain disabled.
-  The checker always tracks GitHub's latest stable release
-  (`allowPrerelease = false`), so installs that still carry a prerelease
-  version such as `0.2.0-rc.6` are offered the newer stable tag instead of
-  staying pinned to the same prerelease channel.
-- Settings → Info and application-menu checks share one typed update state.
-  Manual checks expose up-to-date or error feedback; automatic failures do not
-  open a toast or ambient banner.
-- Settings → Info adds a persisted Automatic / Manual update preference.
-  Automatic preserves the existing in-app flow where supported; Manual keeps
-  scheduled checks but never starts an automatic download or install-on-quit.
-  Switching to Manual also cancels a download already in progress and clears
-  its progress indicator; switching back to Automatic can resume delivery of
-  the same version without treating it as dismissed.
-  The preference selector stays usable during downloads; it is busy only
-  while saving a preference, so the user can actually select Manual to cancel.
-  Installed Windows NSIS, packaged macOS, and Linux AppImage default to
-  Automatic. Windows ZIP/portable defaults to Manual, with a warning before an
-  explicit Automatic opt-in; packages without an automatic installer remain
-  Manual.
-- Manual mode raises one ambient reminder for each newly available version.
-  The last reminded version is Host-persisted, so repeated checks, dismissal,
-  route remounts, and app restarts do not re-announce that version. Settings →
-  Info continues to show the available version and the Releases action.
-- `downloaded` remains actionable until Restart to update or normal app quit;
-  later scheduled/manual checks do not replace it with `checking`.
-- On Windows, Restart to update reuses the registered NSIS install scope when
-  exactly one exists. An all-users update requests elevation when needed.
-  The installer asks for the scope when it finds no registered install or finds both.
-- A compact update notice appears in the main pane's top-right safe area for
-  the one-time manual reminder, in-app `downloading`, or `downloaded`. It stays
-  clear of the bottom composer at every supported window size and draft height.
-  The notice uses a stable icon/title/message hierarchy, shows determinate
-  download progress when available, and keeps the relevant action inside the
-  same surface. Dismissal remains local to the current renderer session; the
-  persisted version marker prevents the same manual reminder from returning.
-- When Main attaches localized product notes for the discovered version
-  (`UpdateState.releaseNotes`, D164), the notice and Settings → Info Updates
-  row show a compact "What's new" list under the status message. Notes come
-  from the shipped-locale changelog catalog selected by the product UI locale
-  — never from a renderer-supplied feed or remote URL. Missing catalog entries
-  omit the section; locale changes re-resolve notes without a new check.
-- Settings → Info keeps a Release notes action available in every updater
-  state. It opens a modal over Settings with the complete local stable
-  changelog in newest-first order, localized from the same shared catalog.
-  The current release and a discovered available release are identified with
-  compact badges. The list scrolls independently, closes by its close control,
-  Escape, or the backdrop, and restores focus to the invoking control.
-- D126 tag releases publish all platform manifests and installers. Packaged
-  macOS, Windows NSIS, and Linux AppImage use the in-app lane; Linux deb/rpm
-  and Windows ZIP remain notify-and-link delivery modes.
+- There is no in-app update surface. Main owns no release feed, the app never
+  checks, downloads, or installs a release, and Settings → Info has no Updates
+  row and no update preference. A newer version is installed by replacing the
+  app.
+- No build shows an update notice or banner, nothing in the application menu
+  offers Check for Updates, and no release-notes dialog exists. Plugin
+  auto-update (marketplace check/apply) is a separate subject and is unchanged.
 
 ### 1.10 Modal backdrop and native text selection
 
@@ -1319,12 +1274,11 @@ Running turns and pending approvals continue to gate the controls.
 | Provider connection test result | Success/Error | 4s/8s | Transient feedback, not blocking workflow |
 | Plugin load/unload success | Success | 4s | Confirmation of background action |
 | Settings saved | Success | 4s | Quick confirmation |
-| Manual menu update check failure | Error | 8s | Direct feedback for an explicit command |
 | Context checkpoint completed | Info (Warning before overflow retry) | 4s/8s | Confirms a background context transition without altering transcript rows |
 | Manual context checkpoint failure | Error | 8s | Direct feedback for explicit `/compact`; automatic terminal failures stay inline |
 | Settings or dialog action failure (save, JSON import, endpoint probe) | Error | 8s | Result of an explicit action; the surface keeps the fields to correct and, when it owns one, the retry control |
 | Vendor sign-in failure | Error | 8s | Result of an explicit sign-in; the dialog keeps its status, link, and Cancel |
-| Config-sync or plugin-settings action result | Success / Warning / Error | 4s/8s | Confirmation or failure of an explicit action |
+| Plugin-settings action result | Success / Warning / Error | 4s/8s | Confirmation or failure of an explicit action |
 | Model-list probe result (connected, catalog, refused) | Success / Info / Error | 4s/8s | One answer per settled probe; idle, in flight, and cache-only results are not announced |
 
 ### 6.2 Inline errors (use for)
@@ -1336,11 +1290,10 @@ Running turns and pending approvals continue to gate the controls.
 | Stream interruption | Error state on MessageBubble | Belongs to the message that failed |
 | Provider/model turn failure | Assistant error message in transcript | Keeps summary, stable code, redacted detail, and recovery action attached to the failed turn |
 | Provider configuration validation error | Inline in settings form | User needs to see which field is wrong |
-| Application update status/error | Settings → Info Updates row | Preserves the latest Main-owned state without interrupting background checks |
 | Composer validation (no model) | Disabled state + tooltip on send button | Immediate context |
 | Failed model list | One-line empty state in the picker | Says the list is missing and stays beside the Fetch list action; the reason is toasted |
 | Surface whose own content failed to load and that owns a retry control | Inline state label + retry | The label is what explains the retry; only the one-off reason is toasted |
-| Broken plugin row, permission or consequence warning, app-level backend or update banner | Inline | Persistent state until the user changes it |
+| Broken plugin row, permission or consequence warning, or app-level backend failure | Inline | Persistent state until the user changes it |
 
 ### 6.3 Rules
 
@@ -1356,7 +1309,7 @@ Running turns and pending approvals continue to gate the controls.
   test) report through a toast; the surface they came from keeps the fields,
   state label, and retry control it needs to stay actionable
 - Persistent state — a plugin that stays broken, a permission or consequence
-  warning, an app-level backend or update banner — stays inline
+  warning, an app-level backend failure — stays inline
 
 ### 6.4 Icon-only action labels
 

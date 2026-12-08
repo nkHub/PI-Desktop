@@ -1,6 +1,6 @@
 # ADR: Device-local project lists in configuration sync
 
-- Status: Accepted
+- Status: Superseded by [ADR 0350](0350-remove-cloud-config-sync.md)
 - Date: 2026-10-11
 
 ## Context

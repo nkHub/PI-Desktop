@@ -1540,6 +1540,10 @@ window; opening a normal panel afterward must still work.
 
 <a id="e2e-config-sync-webdav-portable-configuration"></a>
 
+> Retired by D693. This anchor used to point at the WebDAV portable
+> configuration scenario; `release-and-platform.md` keeps the retired S3
+> successor `E2E-CONFIG-SYNC-s3-portable-configuration` in the same file.
+
 ## E2E-199: Subagent editor offers preset templates and a provider-bounded model picker
 
 - **Preconditions**: A project-bound Agent session. At least one configured,

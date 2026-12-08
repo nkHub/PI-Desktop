@@ -39,30 +39,6 @@ const composerToolbar = readFileSync(
 const identity = (key) => key;
 const developerOnlyIds = SETTINGS_NAV.filter(entry => entry.developerOnly === true).map(entry => entry.id);
 
-test("Cloud sync is Experimental and available in every build", () => {
-  for (const developerMode of [false, true]) {
-    for (const includeDevelopmentOnly of [false, true]) {
-      assert.ok(visibleSettingsNav(developerMode, includeDevelopmentOnly)
-        .some((entry) => entry.id === "sync"));
-      assert.equal(isSettingsDestinationHidden("sync", developerMode, includeDevelopmentOnly), false);
-      for (const query of [
-        "configSync.experimental",
-        "configSync.connectionTitle",
-        "configSync.endpoint",
-        "configSync.syncNow",
-      ]) {
-        assert.ok(searchSettings(query, identity, {
-          developerMode,
-          includeDevelopmentOnly,
-        }).some((hit) => hit.tab === "sync"));
-      }
-    }
-  }
-  const sync = SETTINGS_NAV.find((entry) => entry.id === "sync");
-  assert.equal(sync?.developerOnly, undefined);
-  assert.equal(sync?.developmentOnly, undefined);
-  assert.equal(sync?.experimentalBadgeKey, "settings.configSync.experimental");
-});
 
 test("Remote Hosts is Experimental and available in every build", () => {
   for (const developerMode of [false, true]) {
@@ -95,8 +71,6 @@ test("developer mode retains the developer-only destinations in development", ()
     SETTINGS_NAV.filter((entry) => entry.developerOnly === true)
       .every((entry) => entry.experimentalBadgeKey),
   );
-  // Cloud sync remains available in development builds.
-  assert.equal(off.includes("sync"), true);
 });
 
 test("packaged builds hide developer-only destinations and retain Experimental surfaces", () => {
@@ -105,7 +79,7 @@ test("packaged builds hide developer-only destinations and retain Experimental s
     assert.equal(packaged.includes(id), false);
     assert.equal(isSettingsDestinationHidden(id, true, false), true);
   }
-  for (const id of ["sync", "remoteHosts"]) {
+  for (const id of ["remoteHosts"]) {
     assert.equal(packaged.includes(id), true);
     assert.equal(isSettingsDestinationHidden(id, true, false), false);
     assert.equal(isSettingsDestinationHidden(id, false, false), false);
@@ -128,23 +102,6 @@ test("a destination id retired by the D684 split still opens a page", () => {
 });
 
 test("settings search mirrors developer and packaged visibility", () => {
-  for (const options of [{ developerMode: false }, { developerMode: true }]) {
-    assert.ok(
-      searchSettings("configSync.connectionTitle", identity, options)
-        .some((hit) => hit.tab === "sync"),
-    );
-  }
-
-  for (const options of [
-    { developerMode: false, includeDevelopmentOnly: false },
-    { developerMode: true, includeDevelopmentOnly: false },
-  ]) {
-    assert.ok(
-      searchSettings("configSync.connectionTitle", identity, options)
-        .some((hit) => hit.tab === "sync"),
-    );
-  }
-
   for (const developerMode of [false, true]) {
     for (const includeDevelopmentOnly of [false, true]) {
       assert.ok(searchSettings("remotehosts", identity, { developerMode, includeDevelopmentOnly })
@@ -162,7 +119,6 @@ test("settings routes, global search, and composer use build visibility", () => 
   // fallback cannot drift from the index (D684).
   assert.match(settingsPage, /setSettingsTab\(DEFAULT_SETTINGS_TAB\)/);
   assert.doesNotMatch(settingsPage, /setSettingsTab\("general"\)/);
-  assert.match(settingsPage, /tab === "sync" && !tabHidden && <ConfigSyncPage \/>/);
   assert.match(settingsPage, /tab === "remoteHosts" && !tabHidden && <RemoteHostsPage \/>/);
   assert.match(searchDialog, /includeDevelopmentOnly: import\.meta\.env\.DEV/);
   assert.match(composer, /useVoiceInput/);

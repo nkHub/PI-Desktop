@@ -6,7 +6,6 @@ import { loadStyles } from "./helpers/styles.mjs";
 const read = (rel) => readFile(new URL(rel, import.meta.url), "utf8");
 
 const overlaySources = [
-  "../src/components/ReleaseNotesDialog.tsx",
   "../src/components/plugins/PluginInstallDialog.tsx",
   "../src/components/plugins/PluginSettingsSheet.tsx",
   "../src/components/settings/ProviderSetupDialog.tsx",

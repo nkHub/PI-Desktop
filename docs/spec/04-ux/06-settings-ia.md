@@ -66,9 +66,8 @@ the page underneath keeps its state.
   9. **Subagents / 子智能体** — Lucide `Sparkles` (built-in and personal parallel agents)
   10. **Projects / 项目** — Lucide `Archive` (durable project index)
   11. **System / 系统** — Lucide `Monitor` (network, storage, power, window close behavior)
-  12. **Cloud sync / 云同步** — Lucide `CloudDownload` (encrypted portable configuration backup and bidirectional sync; Experimental, all builds)
-  13. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
-  14. **Info / 信息** — Lucide `Info` (versions, logs, updates, developer)
+  12. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
+  13. **Info / 信息** — Lucide `Info` (versions, logs, developer)
   Rail icons are decorative (`aria-hidden` via the SVG default) and stay
   monochrome with the rail label, except on the selected row, where the glyph
   takes the accent alongside the row's accent-tinted pill; do not reuse
@@ -83,9 +82,9 @@ the page underneath keeps its state.
   scanability, the destinations are shown in four titled visual clusters:
   `Preferences` / `偏好` (Appearance, Conversation, Shortcuts),
   `Agent` / `智能体` (Behavior, Models, Instructions, Skills, MCP, Subagents),
-  `Workspace` / `工作区` (Projects), and `System` / `系统` (System, Cloud sync,
-  Remote Hosts, Info; Cloud sync and Remote Hosts are Experimental destinations
-  available in all builds). Headings are muted, non-interactive labels at the
+  `Workspace` / `工作区` (Projects), and `System` / `系统` (System, Remote
+  Hosts, Info; Remote Hosts is an Experimental destination available in all
+  builds). Headings are muted, non-interactive labels at the
   smallest legible type step with letter spacing, and they use whitespace for
   separation; no divider lines are rendered. These are visual landmarks only,
   not a second navigation level.
@@ -96,11 +95,6 @@ the page underneath keeps its state.
   what the destination decides. The capability, model and project workbenches
   keep their own opening description and carry no header subtitle, so a page
   never states its purpose twice.
-- **Cloud sync / 云同步** is an Experimental `System` / `系统` destination
-  available in development and packaged builds. Its rail row, page, and
-  settings-search hits are available in every build, and both the row and page
-  title carry `settings.configSync.experimental`. Developer mode does not gate
-  it; sync behavior itself is unchanged.
 - **Remote Hosts / 远程主机** is an Experimental destination in all builds,
   independent of developer mode. The rail, page and search hits remain available.
   The row and title carry `settings.remoteHosts.experimental`. After pairing,
@@ -269,7 +263,7 @@ application-window behavior rather than agent behavior.
   - **Proxy**: a segmented control — System, Direct, Custom. System is the
     default and lets Chromium follow the OS proxy; Direct disables the proxy;
     Custom applies one HTTP, HTTPS, or SOCKS5 URL to app-owned outbound
-    traffic (model calls, marketplace, updates, model catalog, plugin
+    traffic (model calls, marketplace, model catalog, plugin
     `net.fetch`, and the in-app browser). Workspace Bash and the system
     browser used for OAuth are not rewritten.
   - Custom shows a Proxy URL field (`socks5://127.0.0.1:1080` /
@@ -301,52 +295,14 @@ application-window behavior rather than agent behavior.
 - File-open target, menu-bar behavior, and bottom-panel behavior are not
   rendered until their host-backed settings schemas and runtime effects exist.
 
-### Cloud sync
+### Cloud sync (retired)
 
-- **Status first**: saved devices show current state, destination, last success
-  and manual run above settings. Pause and inline password unlock remain
-  reachable without expanding connection settings; errors, manual progress and
-  pending activation are never hidden behind a disclosure.
-- **Connection**: initial setup exposes endpoint, private bucket, access key
-  ID, secret key and vault password. Mode uses the shared settings picker;
-  automatic runs use `SettingsToggle`. Advanced settings (region, object
-  prefix, addressing, device label and optional session token) start collapsed
-  with unchanged defaults. Saved connections reopen collapsed, while unfinished
-  drafts reopen for editing. Test and Save remain together at the form footer.
-  Connection testing requires reliable conditional writes; no fallback exists.
-- **Portable configuration**: a disclosure inside the same connection form
-  allows category selection before initial setup and later edits. Supported
-  categories are selected by default; credentials and memory remain explicit
-  opt-ins, with the credential warning shown when selected. All checkboxes use
-  the styled shared `Checkbox`, including disabled and mixed states.
-- **Secondary tools**: history/restore, preview, mappings and security/connection
-  maintenance start collapsed. Expanding does not perform a sync, save, or reset
-  entered values. The preview retains its complete counts.
-- **Safety**: exported secrets and vault keys are never returned to the page.
-  Connection secrets exist only in transient password controls. Imported
-  executable/security-sensitive content keeps local approval and mapping.
-  Public HTTP and redirects are rejected; LAN HTTP follows the shared Host
-  network policy, not a page-specific checkbox. Disconnect preserves local
-  configuration and remote objects. Only the new S3 format is supported;
-  there is no legacy-data detection, migration or compatibility notice.
-- **State and recovery**: show distinct configured, locked, syncing, offline,
-  unsupported-server, conflict, awaiting-activation, paused, and error states.
-  Users can sync now, unlock, pause this device, approve/reject staged items,
-  and disconnect. The page does not imply convergence from an old successful
-  run while a pending state remains.
-- **Fast revisit and drafts**: cache redacted status/history and typed,
-  non-sensitive connection choices. S3 uses a versioned draft key; old drafts
-  are ignored. Secret keys, session tokens and vault passwords never enter
-  renderer persistence. Blank credentials reuse Host storage only for the exact
-  same connection; an explicit token-clear checkbox and new secret replacement
-  can clear the saved session token. Connection/mode changes invalidate history,
-  including late responses from the previous connection.
-- **History and restore**: show the latest 30 revisions for the saved mode and
-  disclose indefinite object retention without automatic cloud cleanup. Sync
-  restore confirms immediate propagation; backup restore confirms local-only
-  application and permits the current backup. Unsaved mode edits do not change
-  these semantics. Both retain local recovery and approval requirements.
-  Password changes are key rewrapping, not revocation of unlocked devices.
+Retired by [ADR 0350](../../adr/0350-remove-cloud-config-sync.md) / D693. The
+`sync` destination, its page and its search hits are deleted, so the rail, the
+System cluster and settings search no longer offer it. A stored `sync`
+selection resolves to the default Appearance destination, not an empty pane. See
+[03-runtime/22-config-sync.md](../03-runtime/22-config-sync.md) §2 for the
+retired components and state names.
 
 ### Conversation (`chat` tab)
 
@@ -622,7 +578,7 @@ a usage tab.
   - Chat Completions model settings include a reasoning effort parameter menu:
     **Auto**, **Send**, and **Do not send**. Auto restores compatibility defaults;
     the other choices persist an explicit per-model `supportsReasoningEffort`
-    boolean. The selection survives save/reopen, copying, and configuration sync.
+    boolean. The selection survives save, reopen, and copying.
     Other API formats hide this control without deleting the saved preference.
   - the context-window field states its provenance: while the number still
     follows the published models.dev limit, a faint hint under the input says so
@@ -1022,8 +978,6 @@ system while preserving their different data ownership:
   the system browser. Electron Main owns the URL (`pi-desktop/app/openFeedback`),
   prefills app version, OS, and environment from Main-owned version info, and
   never accepts a renderer-supplied destination (D313 / ADR 0157)
-- Updates row with the current delivery state and one applicable action:
-  Check for updates, View release, or Restart to update
 - **Developer** card:
   - developer mode is off unless the optional persisted
     `AppSettings.developerMode` value is `true`
@@ -1034,19 +988,6 @@ system while preserving their different data ownership:
   - disabling developer mode closes an open console and disables or removes
     every entry point; Settings search indexes the card, switch, and console
     action
-- The Updates row always exposes a Release notes action. It opens a modal
-  containing the complete shipped stable changelog in newest-first order,
-  localized to the product language and marking the current and available
-  versions when present
-- When an update is available, downloading, or downloaded and Main attached
-  localized product notes, the Updates row shows a compact "What's new"
-  list under the status text (same notes as the ambient banner; D164). The
-  full-history modal remains available when the app is up to date or update
-  checks are disabled in development
-- Dismissing an update applies to that version across restarts. In-app
-  dismissal cancels an active download and prevents install-on-quit; discovery
-  continues, and a newer version clears the dismissal and resumes automatic
-  delivery.
 
 ## 3. Navigation rules
 
@@ -1063,9 +1004,9 @@ system while preserving their different data ownership:
 - Closing the dialog (close button, Escape, backdrop) returns to the page
   underneath unchanged
 - Developer-only destinations, where declared, join and leave the rail, page,
-  and search as one unit. Cloud sync and Remote Hosts are Experimental but not
-  developer-only, so both remain available in packaged builds and are not
-  hidden when developer mode changes.
+  and search as one unit. Remote Hosts is Experimental but not developer-only,
+  so it remains available in packaged builds and is not hidden when developer
+  mode changes.
 
 ## 4. Acceptance
 
@@ -1075,8 +1016,8 @@ system while preserving their different data ownership:
    Appearance / 外观,
    Conversation / 对话, Shortcuts / 快捷键, Behavior / 行为,
    Models / 模型, Instructions / 指令, Skills / 技能, MCP, Subagents / 子智能体,
-   Projects / 项目, System / 系统, Cloud sync / 云同步 and Remote Hosts /
-   远程主机 (both Experimental, all builds), and Info / 信息 in that order. The
+   Projects / 项目, System / 系统, Remote Hosts / 远程主机 (Experimental, all
+   builds), and Info / 信息 in that order. The
    rows are grouped under Preferences / 偏好, Agent / 智能体,
    Workspace / 工作区, and System / 系统. There is no Usage / 用量 destination,
    and no General or AI destination: those ids resolve to Appearance and

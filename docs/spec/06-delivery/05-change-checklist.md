@@ -210,24 +210,15 @@ merge happened remotely via PR/MR or locally in the primary checkout:
 Required for every stable app version bump / tag (D164). Skip only for
 documentation-only work or non-release chores.
 
-- [ ] `packages/shared/src/changelog.ts` has a newest-first entry for the
-      release version under `en` and every shipped product locale (no leading
-      `v`).
-- [ ] Highlight counts match across locales; English is the source of truth.
-- [ ] Bullets are short user-facing product notes (not raw PR/commit lists).
-- [ ] Pre-release-only versions are omitted from the product catalog unless
-      product explicitly ships in-app notes for that channel.
-- [ ] `packages/shared/src/changelog.test.ts` lists the new version first.
-- [ ] `pnpm --filter @pi-desktop/shared test` passes catalog alignment.
 - [ ] `README.md` and `README.zh-CN.md` state the current
       `<major>.<minor>.x` release line and contain no toolchain, command,
       Highlights, or roadmap claim the release invalidates.
 - [ ] `node scripts/check-release-docs.mjs` passes (version surfaces,
-      shipped-locale catalog, README release line).
+      models.dev catalog, README release line).
 - [ ] Documentation commit is on the release branch **before**
       `node scripts/release.mjs <version> --tag` / `git tag v<version>`.
-- [ ] GitHub auto-generated release body is treated as web-only, not the
-      in-app source ([06-release-runbook.md §4.1](06-release-runbook.md#41-mandatory-release-version-surface-gate-d164--d260)).
+- [ ] GitHub auto-generated release body is the only release-notes source; the
+      app ships no notes catalog ([06-release-runbook.md §4.1](06-release-runbook.md#41-mandatory-release-version-surface-gate-d164--d260)).
 
 ---
 

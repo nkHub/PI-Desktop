@@ -9,7 +9,7 @@
 Outbound HTTP is split across Electron main (model discovery, models.dev refresh,
 plugin `net.fetch`, OAuth polling), the agent sidecar (Node `fetch` / pi-ai
 provider calls), host-core (marketplace catalog and package `curl`), Chromium
-sessions, and electron-updater, and system proxy mode did not reach Node provider
+sessions, and electron-updater (removed by ADR 0349), and system proxy mode did not reach Node provider
 calls or host-core downloads because neither Node `fetch` nor `curl` resolves
 Electron's system proxy or PAC configuration — so users behind Clash, V2Ray,
 corporate proxies, or SOCKS5 could browse in-app while model and plugin downloads

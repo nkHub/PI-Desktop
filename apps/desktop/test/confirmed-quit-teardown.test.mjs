@@ -53,7 +53,6 @@ function installQuitHandler(answers) {
     pluginPanels: { closeAll: async () => {} },
     plugins: { disposeAll: async () => {} }, userMcp: { disposeAll: dispose },
     browserHost: { dispose }, pluginViews: { dispose: async () => {} },
-    updater: { dispose, isInstallingUpdate: () => false },
     logger: { app: (_area, level, event) => { if (level === "warn") warnings.push(event); } },
     confirmQuitDialog: async () => answers.shift(),
     disposePowerSaveBlockers: dispose,

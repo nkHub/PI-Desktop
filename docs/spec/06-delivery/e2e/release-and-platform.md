@@ -1,6 +1,6 @@
 # E2E Scenarios: Release, Platform, and Storage
 
-> Part of the [E2E test plan](../04-e2e-test-plan.md). Packaging, boot, hardening, storage, configuration sync, power, and platform integration.
+> Part of the [E2E test plan](../04-e2e-test-plan.md). Packaging, boot, hardening, storage, power, and platform integration.
 > Scenario template, gates, and traceability live in the plan.
 
 ## Windows background process snapshot clock
@@ -234,15 +234,15 @@
   with the release artifacts. Its desktop entry contains `Icon=pi-desktop` and
   `StartupWMClass=pi-desktop`; the running Wayland window groups with the
   PI-Desktop launcher and shows its icon instead of a generic Electron icon.
-  The package remains notify-and-link for updates, and the bundled Electron
+  The package is upgraded by installing a new RPM, and the bundled Electron
   binaries do not create global build-id links.
 - **Specs linked**: `01-product/01-product-scope.md`,
   `04-ux/09-interaction-patterns.md`, `06-delivery/06-release-runbook.md`
 - **Acceptance**: Quality (release packaging and desktop integration)
 - **Milestone**: M6+
-- **Status**: Unit/source-contract covered (`auto-update.test.mjs`,
-  `development-branding.test.mjs`, `ci-workflow.test.mjs`); Fedora KDE/Wayland
-  installation remains runner validation
+- **Status**: Unit/source-contract covered (`development-branding.test.mjs`,
+  `ci-workflow.test.mjs`); Fedora KDE/Wayland installation remains runner
+  validation
 
 ## E2E-196a: Unsigned macOS debug lane
 
@@ -255,8 +255,8 @@
 - **Expected**: macOS DMG/ZIP artifacts are produced and uploaded without
   Developer ID signatures or notarization, using explicit `-arm64` and `-x64`
   filename markers for their native architecture; macOS staple and Gatekeeper
-  checks are explicitly skipped. Windows/Linux artifacts and the merged updater
-  feed still publish normally. This exception does not satisfy E2E-196c.
+  checks are explicitly skipped. Windows/Linux artifacts still publish in the
+  same release. This exception does not satisfy E2E-196c.
 - **Specs linked**: `06-delivery/06-release-runbook.md`
 - **Acceptance**: Quality (debug packaging)
 - **Milestone**: M6+
@@ -274,7 +274,7 @@
 - **Expected**: The DMG contains the branded 720×440 background, the app, and
   the Applications link only. The ZIP contains the app but neither first-launch
   guidance asset. The same omission applies to signed and unsigned macOS
-  artifacts; signing, notarization, and updater behavior are unchanged.
+  artifacts; signing and notarization are unaffected.
 - **Specs linked**: `06-delivery/06-release-runbook.md`,
   `05-security/01-security.md`
 - **Acceptance**: Quality, Security
@@ -329,8 +329,8 @@
 - **Expected**: The job runs only on `vastsa/PI-Desktop`. Manual dispatch
   without a `vX.Y.Z` tag fails before calling CNB. A missing
   `CNB_MIRROR_TOKEN` fails closed. The JSON body is built with `jq` (not
-  YAML string interpolation). GitHub Release artifacts and updater feeds are
-  unchanged; CNB is a mirror of the same tag.
+  YAML string interpolation). GitHub Release artifacts are unchanged; CNB is a
+  mirror of the same tag.
 - **Specs linked**: `06-delivery/06-release-runbook.md`
 - **Acceptance**: Quality (release mirroring)
 - **Milestone**: M6+
@@ -353,9 +353,8 @@
   locale catalog; no compile error, missing-menu runtime error, or crash;
   version info visible. The macOS development bundle contains both tray icon
   resources, and the tray starts without a missing-icon warning. Key lifecycle
-  and error records are written to the categorized logs. GitHub auto-update is
-  not started until after `ensureWindow`, and a hung feed cannot keep updater
-  status on `checking` for Chromium's ~60s timeout. The Main output root also
+  and error records are written to the categorized logs. No startup step
+  contacts a release feed. The Main output root also
   resolves from inside Rollup shared chunks (`out/main/chunks/*.js`), so the
   renderer entry, preloads, and the forked plugin host keep their authored
   relative paths instead of resolving one level too deep (black screen).
@@ -364,11 +363,9 @@
 - **Acceptance**: A (app startup)
 - **Milestone**: M1
 - **Status**: Partially automated (`runtime-build-contract.test.mjs` covers the
-  dependency build contract; `update-timeout.test.mjs` and
-  `auto-update.test.mjs` cover the bounded auto-check contract;
-  `main-module-path.test.mjs` covers the Main output-root contract from the
-  entry bundle and from inside `out/main/chunks/`; Electron window
-  launch remains Draft)
+  dependency build contract; `main-module-path.test.mjs` covers the Main
+  output-root contract from the entry bundle and from inside
+  `out/main/chunks/`; Electron window launch remains Draft)
 
 ## E2E-002: IPC bridge is functional
 
@@ -519,10 +516,10 @@
   HTTP proxy or gateway injects a non-Latin-1 response header (for example a
   value starting with U+661F), or a test that delivers the same
   `TypeError: Cannot convert argument to a ByteString` through Electron `net`.
-- **Steps**: 1) Launch so the auto-updater check or model discovery issues a
-  main-process `net.fetch` / Electron-updater request. 2) Confirm the native
-  exception dialog does not appear. 3) Dismiss nothing; wait for a later
-  updater or discovery request. 4) Open `~/.pi-desktop/logs/app/runtime.log`.
+- **Steps**: 1) Launch so model discovery issues a main-process `net.fetch`
+  request. 2) Confirm the native exception dialog does not appear. 3) Dismiss
+  nothing; wait for a later discovery request. 4) Open
+  `~/.pi-desktop/logs/app/runtime.log`.
 - **Expected**: No Electron "A JavaScript error occurred in the main process"
   dialog. The app stays running and does not quit. `runtime.log` contains an
   error record with `code: "NON_ASCII_HTTP_HEADER"` and `recoverable: true`.
@@ -614,92 +611,45 @@
   offers Cancel / Close to tray / Quit: cancel leaves the preference unset, and
   choosing Quit causes no second dialog. 5) Launch with `PI_DESKTOP_BOOT_PROBE=1`
   (and supervision/capture equivalents) and confirm `app.quit()` exits without a
-  dialog. 6) On packaged Windows NSIS or Linux AppImage, restart to install an
-  update; confirm no quit warning appears and the installer completes upgrade
-  and relaunch. On Windows, repeat with only a current-user install and only
-  an all-users install. Verify each update skips the scope page and updates
-  the same directory, accepting UAC if prompted for the all-users install.
-  With both scopes registered, verify the installer asks which copy to update.
-  Also verify a fresh interactive install offers both scopes.
+  6) On Windows, verify a fresh interactive NSIS install offers both
+  current-user and all-users scopes, accepting UAC for the all-users install.
 - **Expected**: Accidental explicit quit is cancellable. Repeated quit requests
   cannot duplicate or bypass an outstanding confirmation; Cancel clears the
   pending decision so a later quit asks again. Tray Quit presents the dialog
   even when the main window was hidden. A D230 Quit is not re-confirmed. When the
   renderer is unavailable, crashes, or fails to answer, the bounded native
   fallback is used; failure to show it does not hold shutdown. Probes never
-  block on the warning. An in-app update restart is never deferred: the installer
-  is spawned before `app.quit()` and aborts if the app stays alive past its wait
-  window, so that quit goes directly into ordered shutdown.
+  block on the warning.
 - **Specs linked**: `04-ux/08-component-spec.md`,
   `04-ux/09-interaction-patterns.md`, `08-meta/decisions-log.md` (D216, D230,
-  D363), ADR 0022, ADR 0090
+  D363), ADR 0090
 - **Acceptance**: A (app startup), Quality
 - **Milestone**: M5
 - **Status**: Broker, renderer user path, Main close/quit runtime, and pending
   shutdown lifecycle covered (`lifecycle-dialog-broker.test.mjs`,
   `lifecycle-confirmation-dialog-user-path.test.mjs`,
   `lifecycle-close-behavior-runtime.test.mjs`, `close-behavior-tray.test.mjs`,
-  `shutdown-regenerate-persistence.test.mjs`). For the Windows scope cases,
-  compile `apps/desktop/test/nsis-update-scope.nsi` with `makensis` and run
-  the resulting executable. Exit code 0 means all scope cases passed.
-  The full shutdown and packaged update journey remains Draft. Run it in a
-  capable release environment when lifecycle wiring changes.
+  `shutdown-regenerate-persistence.test.mjs`). The full shutdown journey
+  remains Draft. Run it in a capable release environment when lifecycle wiring
+  changes.
 
-## E2E-067A: Prerelease install discovers newer stable release (D120)
+## E2E-067A: Prerelease install discovers newer stable release (D120) — retired
 
-- **Preconditions**: Packaged build whose embedded version is a prerelease such
-  as `0.2.0-rc.6`; GitHub Releases latest stable tag is newer (for example
-  `0.2.2`) with published `latest*.yml` feeds.
-- **Steps**: 1) Launch the packaged prerelease install. 2) Wait for the
-  automatic check or invoke Check for Updates from the application menu /
-  Settings → Info.
-- **Expected**: Update state reports `available` (manual platforms) or
-  advances through in-app download for packaged macOS, Windows NSIS, and
-  Linux AppImage with `availableVersion` equal to the newer stable tag. A
-  Windows portable ZIP run stays on the manual notify-and-link path and must
-  not download or run the NSIS installer; a legacy portable executable is
-  likewise manual when `PORTABLE_EXECUTABLE_FILE` is present. The
-  client must not report up-to-date merely because no newer release shares the
-  same `rc` prerelease channel.
-- **Specs linked**: `04-ux/09-interaction-patterns.md`,
-  `05-security/01-security.md`, `08-meta/decisions-log.md` (D120),
-  ADR 0022
-- **Acceptance**: A (app startup), Quality
-- **Milestone**: M5
-- **Status**: Unit-covered (`auto-update.test.mjs` asserts
-  `allowPrerelease = false`); packaged discovery scenario Draft
+- **Expected**: No build checks for a newer stable tag. In-app update delivery
+  is removed by ADR 0349 / D692, so a newer stable release is installed by
+  replacing the app, and no artifact feed is consumed. Plugin auto-update is a
+  different subject and is unaffected.
+- **Specs linked**: `08-meta/decisions-log.md` (D120, D692), ADR 0349
+- **Status**: Retired by D692; in-app update delivery removed
 
-## E2E-067B: Shipped-locale update notes and full changelog dialog (D164/D345/D349)
+## E2E-067B: Shipped-locale update notes and full changelog dialog (D164/D345/D349) — retired
 
-- **Preconditions**: The shipped `packages/shared` CHANGELOG contains aligned
-  `en`, `zh-CN`, `zh-TW`, `ko`, and `pt-BR` stable history; product language
-  can be switched.
-  For the compact update path, use a packaged or fixture updater state with a
-  catalogued `availableVersion`.
-- **Steps**: 1) With no available update, open Settings → Info and open Release
-  notes. 2) Inspect the complete history, current-version marker, scrolling,
-  and close behavior by close control, Escape, and backdrop. 3) Force or wait
-  for update discovery so status is manual `available`, in-app `downloading`,
-  or `downloaded`; inspect the ambient banner and Settings Updates row, then
-  reopen Release notes. 4) Switch UI language to zh-CN, then zh-TW, then ko,
-  then pt-BR and re-inspect without invoking a new check. 5) Repeat the compact
-  update path with a version absent from the catalog.
-- **Expected**: `UpdateState.releaseNotes` is plain multi-line product
-  highlights selected by Main from the shipped-locale catalog — never a
-  renderer-supplied URL. Both surfaces show a localized "What's new" block
-  when notes exist and hide it when they do not. Locale change refreshes notes
-  for the same version. The Release notes action remains available in every
-  updater state and opens a localized, newest-first modal containing every
-  shipped stable entry, with current and available versions identified when
-  present. The modal traps focus, restores it after close, and does not expose
-  a new IPC domain or feed configuration.
-- **Specs linked**: `04-ux/06-settings-ia.md`, `04-ux/09-interaction-patterns.md`,
-  `05-security/01-security.md`, `06-delivery/06-release-runbook.md`,
-  `08-meta/decisions-log.md` (D164), ADR 0022
-- **Acceptance**: A (app startup), Quality
-- **Milestone**: M5
-- **Status**: Unit-covered (`auto-update.test.mjs`, `changelog.test.ts`);
-  packaged UI scenario Draft
+- **Expected**: No update notes are shipped and no changelog dialog exists. The
+  `packages/shared` changelog catalogs and their loader are deleted by ADR 0349
+  / D692, so release notes live only on the GitHub Releases page.
+- **Specs linked**: `06-delivery/06-release-runbook.md`,
+  `08-meta/decisions-log.md` (D164, D692), ADR 0349
+- **Status**: Retired by D692; in-app update delivery removed
 
 ## E2E-067C: Release version-surface preflight blocks a misaligned tag (D260)
 
@@ -707,10 +657,9 @@
   tag has been created for the candidate version.
 - **Steps**: 1) Run `node scripts/check-release-docs.mjs` on the aligned tree.
   2) Regress one surface at a time — replace the models.dev catalog with an
-  empty object, remove the newest changelog entry from `en`, then from `zh-CN`,
-  change a highlight count so the locales differ, set `docs/package.json` to
-  an older version, and leave the READMEs stating the previous
-  `<major>.<minor>.x` release line — then rerun the preflight after each. 3) Run
+  empty object, set `docs/package.json` to an older version, and leave the
+  READMEs stating the previous `<major>.<minor>.x` release line — then rerun
+  the preflight after each. 3) Run
   `node scripts/release.mjs <next-version> --tag`
   with one surface still regressed. 4) Restore every surface, rerun the
   preflight, and repeat the release command.
@@ -874,89 +823,19 @@
   `apps/desktop/test/rpc-lifecycle-contract.test.mjs` (client precheck),
   `packages/shared/src/rpc-limits.test.ts`. Desktop journey remains Draft.
 
-## E2E-CONFIG-SYNC-s3-portable-configuration
+## E2E-CONFIG-SYNC-s3-portable-configuration — retired
 
-- **Preconditions:** A built task candidate, isolated Host processes with
-  separate data, HOME and agent directories, and a local S3 fixture with strong
-  ETags and conditional PUT. No real model provider or running desktop instance.
-  A live S3 run is separately opt-in and requires explicit authorization.
-- **Steps:**
-  1. In a packaged build, confirm Cloud sync appears in Settings navigation
-     and search with Experimental badges on its row and page title. Open the
-     destination and confirm only the new S3 setup is offered; old formats are
-     not detected, migrated or deleted.
-  2. Confirm initial setup shows only required connection/password fields and
-     automatic runs use the shared switch. Expand Advanced to edit region,
-     prefix, addressing, device label and optional token; collapse/reopen it
-     without losing values. Select categories before the first save, keeping
-     credentials/memory opt-in. Test conditional creation, readback, matching
-     update, stale-write rejection and probe cleanup.
-     Reject ignored preconditions, weak ETags, redirects, public HTTP and 403;
-     never interpret 502 as a missing object. LAN HTTP follows network policy.
-  3. Configure two sync devices. Publish a provider and mapped packaged skill,
-     receive them as pending where approval is required, approve, and verify
-     visible persisted configuration and resource bytes. Verify there is no
-     projects category and publishing project/group metadata neither registers
-     nor changes projects/groups on the receiving device. Register its workspace
-     locally, then map and approve the project skill; its resources must arrive
-     without changing local group names, roots or ordering. Existing vault
-     `projects` entities are ignored on sync/restore, preserving local projects
-     and cloud history. Exercise disjoint edits,
-     same-entity conflicts and explicit choice convergence, remote deletion
-     versus offline edit, and repeated polling. Credential opt-out must not
-     manufacture local edits or prevent deletion convergence. No real executable
-     capability is run.
-  4. Configure backup mode. Verify remote configuration is not applied, backup
-     history is separate, unchanged snapshots do not duplicate revisions, and
-     a local restore does not change either cloud head.
-  5. Restore an older sync revision with propagation acknowledgment. Verify a
-     local recovery point, a new shared revision and propagation to the second
-     device, with sensitive activation still requiring approval. Rewrap the
-     password without claiming revocation of already unlocked devices.
-  6. Reopen Settings with saved and unfinished drafts. Preserve typed S3 choices
-     and automatic-run preferences, but never persist secret keys, tokens or
-     passwords. Test blank credential reuse, explicit token clearing and full
-     replacement. Invalidate history on destination/mode changes and ignore
-     outstanding responses from the old connection. Unsaved mode changes must
-     not alter restore confirmation or propagation flags.
-     Saved connections reopen collapsed while status, manual run and inline
-     unlock remain visible above them. Open History and Security/connection
-     to restore, change password or disconnect. Pending approvals and errors
-     remain visible. At narrow content widths the form becomes one column
-     without horizontal overflow. In light/dark themes, activate shared
-     checkboxes by label and Space; verify focus, disabled and mixed states.
-  7. Restart an isolated Host and verify persisted state, then disconnect without
-     deleting unrelated data. Inspect remote object bytes for known fixture
-     plaintext and verify there is no automatic immutable-object GC.
-  8. Hold an in-flight manual sync, navigate away from Settings and return.
-     Verify Host still reports `syncing`, duplicate actions stay disabled, and
-     releasing the fixture completes the operation and refreshes Host state.
-- **Expected:** Only S3 is supported, with mandatory conditional writes and
-  encrypted vault contents. Identical/disjoint edits converge; conflicts and
-  tombstones preserve changes; excluded categories do not imply deletion.
-  Backup never downloads/applies remote configuration during normal runs.
-  History queries index at most 30 revisions; stored immutable objects are not
-  automatically deleted. Import recovery remains observable; per-file atomic
-  replacement is not asserted to be a whole-filesystem transaction.
-- **Live S3 safety:** `--live-s3 --env-file <authorized-file>` reads credentials
-  programmatically without logging/copying them. Use a new random test prefix,
-  confirm it is initially empty, run actual isolated Host processes, delete
-  only objects created under that prefix, and verify it is empty afterward.
-  Never use an existing backup prefix or production desktop profile. Record
-  tested base/candidate and distinguish this run from a standalone SDK probe.
-- **Automation:** `pnpm test:e2e:config-sync` is the multi-Host harness.
-  Rust `config_sync::` and `user_skills::` suites cover transport, merge,
-  application and resource safety. `config-sync-user-path.test.mjs` runs the
-  real settings page and shared checkbox with a mocked external IPC boundary,
-  actual styles and isolated Electron input, without network access;
-  `config-sync-ipc.test.mjs` covers Main notification shape. Visibility remains
-  covered by `settings-developer-only-destinations.test.mjs`.
-- **Specs:** `03-runtime/22-config-sync.md`, `04-ux/06-settings-ia.md`,
-  `03-runtime/14-secrets-storage.md`, `05-security/01-security.md`,
-  `docs/adr/s3-only-configuration-backup-sync.md`.
-- **Acceptance:** F (persistence), Security, Quality. **Milestone:** M6+.
-- **Status:** Candidate validation required; full checkpoint-recovery fault
-  injection is not claimed by the settings or multi-Host happy-path suites.
+- **Expected**: Settings has no Cloud sync destination, no vault connection
+  form and no portable-configuration categories. Cloud config sync is removed
+  by [ADR 0350](../../../adr/0350-remove-cloud-config-sync.md) / D693, so no
+  settings, skill packages, modes or instruction files leave the machine and
+  no S3 object is read, written or deleted. A previously written sync
+  configuration is left unread, with no migration and no cleanup. Local skill
+  directories, including their sibling resource files, keep working.
+- **Specs linked**: `08-meta/decisions-log.md` (D693), ADR 0350,
+  `03-runtime/22-config-sync.md` §2
+- **Acceptance**: F (persistence), Security, Quality. **Milestone**: M6+.
+- **Status**: Retired by D693; cloud config sync removed
 
 **E2E-CHAT-session-todo-checklist: TodoWrite to session-aware TodoDock**
 
@@ -1051,102 +930,30 @@
   portable ZIP to a user-writable directory without running the NSIS installer.
   3) Launch the extracted `PI-Desktop.exe`. 4) Confirm there is no
   administrator prompt and that the running app has the PI-Desktop icon and
-  taskbar entry. 5) Open Settings → Info and confirm Manual is selected by
-  default; briefly select Automatic to inspect its replacement warning, then
-  restore Manual. 6) Invoke Check for Updates. 7) Confirm Settings → Info offers
-  the releases page rather than Restart to update. 8) Quit and relaunch the
-  extracted executable.
+  taskbar entry. 5) Quit and relaunch the extracted executable.
 - **Expected**: Both Windows artifacts are space-free and uploaded. `latest.yml`
   points at the NSIS installer only. The extracted ZIP app starts without a
   setup wizard or administrator prompt, keeps the normal PI-Desktop taskbar
-  identity/icon, uses the existing application data directory, and reports
-  update preference `manual` by default and effective update mode `manual`.
-  Its `resources/app-update.yml` points to the same GitHub feed, so the manual
-  check settles as up-to-date or available instead of failing with `ENOENT`.
-  When an update is available, Settings offers the Releases page; it does not
-  download or run `PI-Desktop-Setup-<version>.exe`. Relaunch restores sessions
-  from that same profile.
+  identity/icon, uses the existing application data directory, and exposes no
+  update controls. Relaunch restores sessions from that same profile.
 - **Specs linked**: `01-product/01-product-scope.md`,
   `06-delivery/06-release-runbook.md`, `03-runtime/07-process-model.md`,
   ADR 0197 / D603
 - **Acceptance**: Quality (release packaging)
 - **Milestone**: M6+
-- **Status**: Unit/source-contract covered (`auto-update.test.mjs`); native
-  Windows launch remains runner validation (run only in a capable environment when this surface changes)
+- **Status**: Native Windows launch remains runner validation (run only in a
+  capable environment when this surface changes)
 
-## E2E-UPDATE-preference-and-once-only-reminder
+## E2E-UPDATE-preference-and-once-only-reminder — retired
 
-- **Preconditions**: A disposable packaged profile on a supported automatic
-  installer lane and a Windows portable ZIP profile. The update discovery path
-  can provide the same stable available version across repeated checks without
-  running a production installer.
-- **Steps**: 1) Open Settings → Info on the installed package and confirm
-  Automatic is selected by default. 2) Choose Manual, close/reopen Settings,
-  then restart the app and confirm Manual persists. 3) Surface one available
-  stable version; verify no download/install starts and one notice appears.
-  Dismiss it, navigate away and back, repeat the check, then restart and check
-  again. 4) Confirm the same version does not raise another notice, while the
-  Settings row still shows it and opens Releases. 5) Select Automatic and
-  surface an available version. Start the automatic download, then dismiss the
-  in-app banner while downloading: verify the transfer is NOT cancelled — it
-  completes, the banner stays hidden for the rest of this session, the staged
-  version stays installable from Settings, and install-on-quit remains
-  enabled (the session dismissal only hides the banner, it is not persisted).
-  Restart, check the same version again, and verify the banner re-appears for
-  it (the session-only dismissal did not survive the restart and nothing was
-  written to settings). Then restore the legacy once-only opt-out for that
-  version (persisted dismissal): check the same version and verify it remains
-  dismissed, does not download, and will not install on quit. Then surface a
-  newer version and verify automatic downloading resumes. 6) Launch the
-  portable ZIP profile and confirm Manual
-  is the default; inspect the warning before explicitly selecting Automatic.
-  7) On the installed package, verify the preference selector remains enabled
-  during a download, then switch from Automatic to Manual. Verify the HTTP
-  connection closes (also after a redirect), progress clears, and quitting
-  cannot install it. Repeat with a delayed check result that exposes its
-  cancellation token only after Manual is selected. Switch back to Automatic
-  before cancellation finishes and verify the same version downloads again
-  after cleanup; late progress/completion from the cancelled transfer must
-  not enable installation.
-  8) After a download completes, switch to Manual and back to Automatic.
-  Verify an already-settled download does not block retry, the verified cached
-  installer is reused, and Restart to update hands it to the native installer.
-- **Expected**: The preference persists per installation. Manual performs
-  discovery only and stores the last reminded version so repeated checks and
-  app restarts do not repeat the notice; the Info row remains actionable. A
-  version dismissed through the legacy persisted opt-out stays ignored across
-  restarts in either mode. In Automatic mode the two dismissal layers are
-  distinct: closing the session banner hides the notice for this session only —
-  the transfer continues, install-on-quit stays enabled, and the dismissal
-  does not survive a restart; restoring the legacy persisted opt-out for a
-  version still cancels an active transfer for it, blocks install-on-quit, and
-  survives restarts; a newer release clears the legacy dismissal and resumes
-  Selecting Manual cancels active automatic downloads, including late check
-  results, without recording a dismissal or preventing a later Automatic retry.
-  automatic delivery. ZIP and legacy portable builds default to Manual, and
-  Automatic is an explicit, warned opt-in that can replace the extracted copy
-  with NSIS.
+- **Expected**: Settings → Info has no update preference and there is no update
+  notice or banner. The per-install `updatePreference`,
+  `lastNotifiedUpdateVersion`, and `updateDismissedVersion` fields are gone from
+  the settings model (D692); a settings row that still carries them is ignored
+  rather than rejected. In-app update delivery is removed by ADR 0349.
 - **Specs linked**: `03-runtime/07-process-model.md`,
-  `04-ux/09-interaction-patterns.md`, ADR 0022 / D628
-- **Acceptance**: Quality (settings interaction and release safety)
-- **Milestone**: M6+
-- **Status**: Setting selection/persistence covered by
-  `pnpm test:e2e:settings-scroll`; session dismissal (banner-only, transfer
-  continues, install-on-quit intact) and legacy persisted opt-out (transfer
-  cancelled) covered by `updater-controller.test.mjs`. Packaged Windows
-  installer journey remains runner validation.
-  `pnpm test:e2e:settings-scroll`; dismissal, preference changes during download,
-  delayed check results, and returning to automatic delivery are covered
-  by `updater-controller.test.mjs`. `pnpm test:e2e:updater` runs a packaged Linux
-  Electron fixture (`app.isPackaged === true`) with the production Settings
-  page, preload, settings IPC, controller, and real `AppImageUpdater`. A
-  loopback feed verifies redirect cancellation, preference persistence across
-  process restarts, no installation on Manual quit, cached retry after
-  settlement, checksum verification, and installer file replacement/launch.
-  The Host settings store is a disposable JSON fixture; the installer payload
-  is a harmless executable that records its launch. This does not qualify
-  released AppImage/FUSE loading, NSIS, or signed macOS installation; those
-  native release journeys remain runner validation.
+  `08-meta/decisions-log.md` (D628, D692), ADR 0349
+- **Status**: Retired by D692; in-app update delivery removed
 
 ## E2E-217: Windows host starts on a clean x64-emulated ARM64 install
 
@@ -1307,15 +1114,14 @@
 - **Status:** Unit-covered; no end-to-end driver issues a real provider request
   from a context the loop appended to.
 
-## E2E-260: Windows updater cache can be relocated and reclaimed safely
+## E2E-260: Windows updater cache can be relocated and reclaimed safely — retired
 
-- **Preconditions:** Packaged Windows x64 NSIS install, isolated user profile, and a writable cache directory on a non-system volume. Use a local updater-feed fixture; do not contact GitHub or a paid service.
-- **Steps:** 1) Seed the legacy `%LOCALAPPDATA%` updater cache with `installer.exe`, `current.blockmap`, and a staged update. 2) Launch with `PI_DESKTOP_UPDATE_CACHE_DIR` set to the isolated cache base. 3) Confirm Main adopts the baselines and staged update into the configured cache and removes the legacy cache. 4) Complete the staged update and launch the new version. 5) When the fixture reports no newer version, inspect the configured cache.
-- **Expected:** `app-update.yml` determines the cache subdirectory; the pending update and differential baselines survive relocation; when the running version is current only `pending/` is removed, while `installer.exe` and `current.blockmap` remain for the next delta. The default path remains unchanged when the override is unset. The app does not write the download into `Program Files`.
-- **Specs:** `03-runtime/07-process-model.md`, ADR 0022.
-- **Acceptance:** Cache-path, migration, and cleanup unit tests pass; Windows task-candidate validation confirms the updater feed transport, installer handoff, and filesystem behavior without a live release feed.
+- **Expected**: There is no updater cache, no `PI_DESKTOP_UPDATE_CACHE_DIR`
+  override, and no `resources/app-update.yml`. A Windows install is upgraded by
+  running the new NSIS installer by hand. See ADR 0349 / D692.
+- **Specs**: `03-runtime/07-process-model.md`, ADR 0349.
 - **Milestone:** M6+
-- **Status:** Unit and source-contract covered (`update-cache.test.mjs`, `auto-update.test.mjs`); Windows installer/E2E validation remains required.
+- **Status:** Retired by D692; in-app update delivery removed.
 
 ## E2E-SYSTEM-TRANSCRIPT: Ordered model state survives restart and compaction
 

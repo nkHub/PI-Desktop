@@ -1,6 +1,6 @@
 # ADR 0300: Host-owned encrypted portable configuration sync
 
-- Status: Partially superseded by [S3-only configuration backup and sync](s3-only-configuration-backup-sync.md)
+- Status: Superseded by [ADR 0350](0350-remove-cloud-config-sync.md); the S3-only decision that superseded the WebDAV decisions in this record is also removed
 - Date: 2026-09-22
 
 The ownership and encryption rationale below remains historical context. The WebDAV

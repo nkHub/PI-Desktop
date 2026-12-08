@@ -96,22 +96,18 @@ when macOS `iconutil` is available, without overwriting the canonical source.
 ### 4.1 Mandatory release version-surface gate (D164 + D260)
 
 **Every product release that bumps a stable app version and cuts a tag MUST
-first update every version-bearing surface: the shipped-locale in-app product
-changelog and the version numbers stated in project documentation.** Tagging a
+first update every version-bearing surface: the version numbers stated in
+project documentation and the packaged models.dev catalog snapshot.** Tagging a
 stable version while any surface still describes an older version is a
-**release process failure**: packaged builds cannot show "what's new" without a
-network fetch, the READMEs advertise a stale release line, and GitHub
-auto-generated release bodies are **not** a substitute (extends D120 /
-ADR 0022).
+**release process failure**: the READMEs advertise a stale release line and the
+packaged provider catalog is stale, and GitHub auto-generated release bodies
+are **not** a substitute (extends D260).
 
 Surfaces in scope:
 
 | Surface | Requirement |
 |---|---|
 | `apps/desktop/resources/models.dev/api.json` | Refreshed from https://models.dev/api.json before tagging; the release workflow packages this snapshot unchanged |
-| `packages/shared/src/changelog-en.ts` | Newest-first English entries (source of truth, ADR 0009) |
-| `packages/shared/src/changelog-zh-CN.ts`, `changelog-zh-TW.ts`, `changelog-tr.ts`, `changelog-de.ts`, `changelog-es.ts`, `changelog-fr.ts`, `changelog-ko.ts`, `changelog-pt-BR.ts` | Same version set and highlight counts as English; a newly shipped locale is also registered in `packages/shared/src/changelog.ts` |
-| `packages/shared/src/changelog.test.ts` | Version added at the top of the newest-first list |
 | `package.json`, `apps/*/package.json`, `packages/*/package.json`, `docs/package.json` | Same version (`docs` is a third workspace root, not under `apps`/`packages`) |
 | `Cargo.toml` `[workspace.package]`, `Cargo.lock` `host-core` | Same version |
 | `packages/shared/src/protocol.ts` `APP_VERSION` | Same version |
@@ -129,56 +125,28 @@ Blocking steps:
    checks that the snapshot is a valid provider catalog, and the tagged tree
    determines what artifacts ship. A no-op refresh (already current) still
    counts. Do not treat a minified one-line JSON diff as absent.
-2. Edit `packages/shared/src/changelog-en.ts` **before**
-   `node scripts/release.mjs <version>` / `git tag`:
-   - Add a **newest-first** entry under `en` and every shipped product locale
-     (`zh-CN` / `zh-TW` in `changelog-zh-CN.ts` / `changelog-zh-TW.ts`; the
-     remaining catalogs are the sibling `packages/shared/src/changelog-*.ts` files).
-   - Same `version` string (semver **without** a leading `v`, matching
-     `apps/desktop` / `APP_VERSION` for a stable cut).
-   - Optional ISO `date` (`YYYY-MM-DD`).
-   - Matching highlight counts; English is the source of truth (ADR 0009).
-   - Each bullet is one short user-facing idea (not raw PR titles).
-3. Do **not** catalog the prerelease identifier (`x.y.z-rc.*`,
-   `x.y.z-beta.*`) as its own in-app changelog version. When the prerelease
-   is a preview of the next stable line, add that **stable** version's
-   entries (`x.y.z`) so testers can read "what's new" without a network
-   fetch. Omit the catalog only when product explicitly ships no notes for
-   this cut.
-4. Sync the newest-first version list in
-   `packages/shared/src/changelog.test.ts` (add the new stable version at the
-   top), then run `pnpm --filter @pi-desktop/shared test` and confirm catalog
-   alignment (version sets + highlight counts) still passes.
-5. Update `README.md` and `README.zh-CN.md` when the release line changes
+2. Update `README.md` and `README.zh-CN.md` when the release line changes
    (`0.10.x` → `0.11.x`) and whenever the release ships user-visible behavior
    the Highlights, Download, Getting started, Status, or Development sections
    now describe incorrectly. Both locales stay structurally in sync; English is
    the source of truth and the zh-CN file links the `docs/zh-CN/` mirrors.
-6. Run the preflight and fix every reported surface:
+3. Run the preflight and fix every reported surface:
    `pnpm check:release-docs [version]` (`node scripts/check-release-docs.mjs`).
    For a prerelease, run it against the **stable** version being previewed
-   (`pnpm check:release-docs x.y.z`) so changelog/README alignment is
-   checked even though `scripts/release.mjs` skips that preflight for
-   `x.y.z-beta.*` / `x.y.z-rc.*`. The preflight compiles the TypeScript
-   changelog in a temporary directory, so it does not require a prior
-   workspace build. Refresh the models.dev snapshot explicitly for stable and
+   (`pnpm check:release-docs x.y.z`) so README alignment is checked even though
+   `scripts/release.mjs` skips that preflight for `x.y.z-beta.*` /
+   `x.y.z-rc.*`. Refresh the models.dev snapshot explicitly for stable and
    prerelease builds; `--skip-docs-check` exists only for a deliberate
    non-release bump.
-7. Commit the documentation updates so the tagged commit contains notes and
-   accurate version claims for that version (alone or adjacent to the bump).
-8. GitHub Release bodies may still use `generate_release_notes: true` for the
-   web page; they remain web-only and are **not** the in-app notes source.
+4. Commit the documentation updates so the tagged commit contains accurate
+   version claims for that version (alone or adjacent to the bump).
+5. GitHub Release bodies may still use `generate_release_notes: true` for the
+   web page; with no in-app notes catalog they are the only release notes.
 
 Pre-tag checklist:
 
 - [ ] `apps/desktop/resources/models.dev/api.json` is refreshed or confirmed
       current in the tagged tree
-- [ ] `packages/shared/src/changelog-en.ts` and every shipped locale catalog
-      carry entries for the stable version being shipped or previewed
-- [ ] `packages/shared/src/changelog-de.ts` and the other locale catalogs
-      match the English version set and highlight counts
-- [ ] Highlight counts match across locales
-- [ ] Shared changelog tests pass
 - [ ] `README.md` and `README.zh-CN.md` state the current release line and
       contain no claims the release invalidates
 - [ ] `node scripts/check-release-docs.mjs` passes on the release commit
@@ -282,10 +250,10 @@ to the versioned `PI-Desktop-<version>-linux-<arch>.asar` asset before upload.
 This preserves the exact archive used by the Linux installers for downstream
 repackaging with a system Electron.
 
-The Linux updater feeds carry the architecture they were built for:
-`latest-linux.yml` for x64 and `latest-linux-arm64.yml` for arm64. Those are the
-channel files `electron-updater` requests on the matching architecture, so a
-lane fails before upload if its own feed is missing.
+The Linux feeds carry the architecture they were built for: `latest-linux.yml`
+for x64 and `latest-linux-arm64.yml` for arm64. They ship beside the installers
+as release artifacts, and a lane still fails before upload if its own feed is
+missing.
 
 ### 4.4 CNB mirror trigger
 
@@ -308,7 +276,7 @@ The job:
 
 Re-running the workflow for the same tag is safe if the CNB pipeline is
 idempotent. It does not rebuild desktop artifacts and does not change
-electron-updater feeds.
+electron-builder feed files.
 
 ### 4.5 GitHub Actions secrets for macOS signing
 
@@ -577,7 +545,7 @@ Manual smoke on a clean profile (`PI_DESKTOP_DATA_DIR=$(mktemp -d)`):
 The repository exposes native-runner commands for every release target. Each
 packaging command first runs `build:host-release`, then bundles the agent
 runtime and Electron app. D126/D285/D603 tag workflows publish these outputs and
-their electron-updater manifests. Run a target command on that target OS:
+their electron-builder feed files. Run a target command on that target OS:
 
 ```text
 macOS Apple Silicon: pnpm --filter @pi-desktop/desktop run dist:mac -- --arm64
@@ -588,7 +556,7 @@ Linux:   pnpm --filter @pi-desktop/desktop dist:linux -- --x64|--arm64
 
 The Windows `dist:win` command runs `scripts/build-desktop-release.mjs`,
 which invokes electron-builder once for NSIS and once for ZIP so each package
-gets the correct updater distribution marker.
+gets its own distribution marker.
 
 The macOS packages include `bin/pi-desktop-host-core` built for their runner
 architecture; the Linux packages do the same on their native x64 and arm64
@@ -611,12 +579,12 @@ Native-runner output matrix:
 
 The portable Windows ZIP target does not write `latest.yml`. The Windows
 release helper builds NSIS and ZIP separately and stamps the ZIP app metadata
-with `piDistribution = "zip"`; packaged ZIP runs use notify-and-link delivery.
-Legacy portable executables remain manual when `PORTABLE_EXECUTABLE_FILE` is
-present. NSIS keeps the in-app download and quit-and-install lane. Data stays
-in the existing application data directory. Users extract the ZIP and launch
-`PI-Desktop.exe` directly, so the package does not run a self-extracting
-wrapper or request administrator execution.
+with `piDistribution = "zip"`. Legacy portable executables and the ZIP are
+installed by hand, and the NSIS installer is run by hand as well, because the
+app no longer downloads or installs its own update. Data stays in the existing
+application data directory. Users extract the ZIP and launch `PI-Desktop.exe`
+directly, so the package does not run a self-extracting wrapper or request
+administrator execution.
 
 RPM targets pass `_build_id_links none` to FPM. Bundled Electron binaries live
 under `/opt/PI-Desktop`; omitting global `/usr/lib/.build-id` links prevents
@@ -643,9 +611,9 @@ Shell smoke on each native runner:
 
 ## 7. Known limitations
 
-- Linux deb/rpm and the Windows portable ZIP remain notify-and-link update
-  modes. Packaged macOS, Windows NSIS, and Linux AppImage use in-app
-  `electron-updater`.
+- No build updates itself: every platform installs a new version by replacing
+  the app. `latest*.yml` and the artifact feeds are published beside each
+  release so a published version can be installed by hand.
 - Linux x64 and arm64 packages are built on Ubuntu 22.04 (native `ubuntu-22.04`
   and `ubuntu-22.04-arm` runners), so host-core needs glibc 2.35 or newer
   (Ubuntu 22.04, Debian 12, Fedora 36+). Each tag job runs
@@ -656,5 +624,5 @@ Shell smoke on each native runner:
   part. Speech-to-text (`transcribe-cpp` ships a `linux-arm64-cpu-vulkan`
   bundle) and every other feature work on any arm64 Linux device.
 - Rollback, staged rollout, and prerelease channel policy remain open release
-  work. Existing unsigned macOS installs may need one manual signed DMG before
-  in-app updates succeed.
+  work. Existing unsigned macOS installs need one manual signed DMG install
+  before they are on the signed lane.

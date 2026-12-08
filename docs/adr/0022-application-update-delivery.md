@@ -1,6 +1,6 @@
 # ADR 0022: Application Update Delivery
 
-- Status: Accepted (amended by D364 / D603 / D628 / ADR 0197, D450 / ADR 0289; issue #1098)
+- Status: Superseded by [ADR 0349](0349-remove-in-app-update-delivery.md)
 - Date: 2026-07-26
 - Related: D010, D078, D120, D126, D164, D450, D603, D628, ADR 0021, ADR 0197, ADR 0289
 

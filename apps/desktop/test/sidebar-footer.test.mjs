@@ -64,17 +64,10 @@ test("footer Settings entry shares the 32px control line", () => {
   assert.doesNotMatch(globalStyles, /\.footer-action\s*\{/);
 });
 
-test("build chip surfaces the version and only dots an actionable update", () => {
-  assert.match(sidebarSource, /const update = useUpdateState\(\)/);
-  assert.match(
-    sidebarSource,
-    /update\?\.status === "available" \|\| update\?\.status === "downloaded"/,
-  );
-  assert.match(sidebarSource, /className="footer-build-dot"/);
-  // An actionable update routes to the Settings row that can act on it.
-  assert.match(sidebarSource, /setSettingsAnchor\("updates\.title"\)/);
+test("build chip shows the version and opens Settings without update state", () => {
+  assert.match(sidebarSource, /className="footer-build"/);
+  assert.match(sidebarSource, /\{buildLabel\}/);
   assert.match(sidebarSource, /setSettingsTab\("about"\)/);
-  assert.match(sidebarSource, /api\.updatesCheck\(\)/);
-  const dot = globalStyles.match(/\.footer-build-dot\s*\{[^}]+\}/)?.[0] ?? "";
-  assert.match(dot, /background:\s*var\(--ds-accent\)/);
+  assert.doesNotMatch(sidebarSource, /useUpdateState|updatesCheck|updatesOpenReleases/);
+  assert.doesNotMatch(globalStyles, /\.footer-build-dot\s*\{/);
 });

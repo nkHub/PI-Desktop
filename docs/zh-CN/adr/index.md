@@ -12,7 +12,7 @@ ADR 记录那些不应被静默改变的架构选择。中文入口与英文索�
 | 决策 | 说明 |
 |---|---|
 | [插件远程工作区读取](/adr/plugin-remote-workspace-reads) | 通过独立 owner-only 服务保留插件文件范围；只读预览和工作区切换隔离 |
-| [配置同步中的本机项目列表](/adr/device-local-project-lists-in-config-sync) | 移除 projects 类别，忽略旧项目实体，保留云端历史及项目级能力的本地映射 |
+| [配置同步中的本机项目列表](/adr/device-local-project-lists-in-config-sync) | 移除 projects 类别，忽略旧项目实体，保留云端历史及项目级能力的本地映射（已被 ADR 0350 取代） |
 | [ADR 0001：Electron 桌面壳](/adr/0001-use-electron) | 桌面窗口与平台能力的承载层 |
 | [ADR 0005：本地插件系统](/adr/0005-user-installable-plugin-system) | 用户安装插件的第一阶段边界 |
 | [ADR 0009：English-first 全球化](/adr/0009-english-first-globalization) | 源语言、术语和协作规则 |
@@ -93,7 +93,7 @@ ADR 记录那些不应被静默改变的架构选择。中文入口与英文索�
 | 0019 | [工作面板子系统（内嵌浏览器、git 审阅、文件浏览）](/adr/0019-work-panel-subsystems) | 部分被 ADR 0108 取代 |
 | 0020 | [配置 provider 工作台](/adr/0020-configuration-provider-studio) | 已接受 |
 | 0021 | [平台应用外壳](/adr/0021-platform-application-chrome) | 部分被 ADR 0025 取代 |
-| 0022 | [应用更新交付](/adr/0022-application-update-delivery) | 已接受 |
+| 0022 | [应用更新交付](/adr/0022-application-update-delivery) | 已被 ADR 0349 取代 |
 | 0023 | [独立的对话会话分叉](/adr/0023-independent-conversation-session-fork) | 已接受 |
 | 0024 | [输入框斜杠命令与 @ 文件引用](/adr/0024-composer-commands-and-file-references) | 已接受 |
 | 0025 | [Windows/Linux 窗口不显示应用菜单](/adr/0025-menu-free-windows-linux-chrome) | 已接受 |
@@ -319,6 +319,8 @@ ADR 记录那些不应被静默改变的架构选择。中文入口与英文索�
 | 0342 | [内置电脑操作是宿主拥有、以用户挑选的作用域授权为门的能力](/adr/0342-os-computer-use-capability) | 提议中（D681；修订非目标第 9 条） |
 | 0340 | [插件可访问任意会话（新增 .all 权限）](/adr/0340-plugin-session-all-scope) | 已接受（修订 ADR 0200、ADR 0323；D680） |
 | 0344 | [电脑操作默认授权整个桌面，“停止”就是边界](/adr/0344-computer-use-whole-desktop-grant) | 已接受（D682；修订 ADR 0342 第 4、6 条） |
+| 0349 | [移除应用内更新交付](/adr/0349-remove-in-app-update-delivery) | 已接受（D692；取代 ADR 0022） |
+| 0350 | [移除云端配置同步](/adr/0350-remove-cloud-config-sync) | 已接受（D693；取代 ADR 0300 / 0301 / 0303 与 S3-only 配置备份同步决策） |
 
 ## 什么时候看 ADR
 

@@ -31,8 +31,8 @@
 > D096/D102 and ADR 0018. `0.4.6` supersedes D020's blanket deferral with the
 > packaged application update modes in D120 / ADR 0022 while preserving D010.
 > `0.4.7` lifts D010's macOS-only release scope through D126: tag builds
-> publish installers and electron-updater feeds for macOS arm64, Windows x64,
-> and Linux x64 and arm64.
+> publish installers and the feed files electron-builder generates for macOS
+> arm64, Windows x64, and Linux x64 and arm64.
 > D285 adds a native macOS Intel x64 tag lane alongside the arm64 lane; both
 > macOS architectures publish DMG/ZIP artifacts from their matching runners.
 > `0.4.8` moves the durable Projects index out of the home sidebar and into
@@ -185,7 +185,7 @@
 37. Secrets backend: **safeStorage primary + encrypted file fallback**
 38. Workspace ignore: **denylist + defaults + `.pi-desktopignore`**
 39. Tool result limits: **per-tool budgets (128KB / 4000 lines search, 96KB / 4000 lines shell); `truncated` only when a result is cut short**
-40. Settings directory: **Appearance / Conversation / Shortcuts / Voice / Behavior / Models / Instructions / Skills / MCP / Subagents / Project archive / System / Cloud sync / Remote Hosts / Info** — one destination owns one subject (D684);
+40. Settings directory: **Appearance / Conversation / Shortcuts / Voice / Behavior / Models / Instructions / Skills / MCP / Subagents / Project archive / System / Remote Hosts / Info** — one destination owns one subject (D684);
     external model, skill, and MCP scans live in their owning pages; session
     import is plugin-owned;
     the project archive owns durable project discovery, archive, restore, and

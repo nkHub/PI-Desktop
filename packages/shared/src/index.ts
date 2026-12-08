@@ -10,7 +10,6 @@ export * from "./types.js";
 export * from "./plugin-views.js";
 export * from "./transcript-truncation.js";
 export * from "./keyboard-shortcuts.js";
-export * from "./changelog.js";
 export * from "./composer-trigger.js";
 export * from "./file-line-reference.js";
 export * from "./inline-attachments.js";

@@ -10,7 +10,6 @@ read but no longer rendered.
 ## 2. Non-goals
 
 - account signup
-- cloud sync setup
 - long product tour overlays
 
 ## 3. Startup guide

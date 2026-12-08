@@ -20,7 +20,6 @@ import { SearchDialog } from "../../components/SearchDialog";
 import { Sidebar } from "../../components/Sidebar";
 import { StartupRecovery } from "../../components/StartupRecovery";
 import { ToastHost } from "../../components/Toast";
-import { UpdateBanner } from "../../components/UpdateBanner";
 import { cx, TooltipButton } from "../../components/ui";
 import { WindowControls } from "../../components/WindowControls";
 import { useCopyTex } from "../../hooks/use-copy-tex";
@@ -219,7 +218,6 @@ export function AppShell() {
                   )}
                 </div>
               )}
-              <UpdateBanner />
 
               {backendDown && (
                 <div

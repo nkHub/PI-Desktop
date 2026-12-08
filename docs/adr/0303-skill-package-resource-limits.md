@@ -1,12 +1,17 @@
 # ADR 0303: A skill package carries resources far above the document cap
 
-- Status: Accepted for implementation
+- Status: Superseded by [ADR 0350](0350-remove-cloud-config-sync.md)
 - Date: 2026-09-22
 - Amends: ADR 0300 (the "bounded Skill package resources" of the configuration
   sync baseline now have concrete values, separate from the document cap, and a
   receiver bound that matches the packager)
 - Related: [03-runtime/22-config-sync](../spec/03-runtime/22-config-sync.md) ·
   ADR 0243 (the document cap the market path enforces, unchanged)
+- Superseded: ADR 0350 removes cloud config sync, so the sibling-resource
+  packaging surface this record bounds (`package_files`,
+  `write_package_files`, `MAX_SKILL_RESOURCE_BYTES`, `MAX_SKILL_PACKAGE_FILES`,
+  `MAX_SKILL_PACKAGE_BYTES`) no longer exists. A directory-shaped skill is still
+  imported, scanned, moved, and deleted as a directory.
 
 ## Context
 

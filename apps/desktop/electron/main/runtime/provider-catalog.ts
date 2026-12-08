@@ -219,8 +219,6 @@ export function createProviderCatalogRuntime({
       scheduledTasksEnabled?: unknown;
       jevEnabled?: unknown;
       codemodeEnabled?: unknown;
-      updatePreference?: unknown;
-      lastNotifiedUpdateVersion?: unknown;
       networkProxy?: unknown;
       macosWindowTranslucency?: unknown;
       startupAnimation?: unknown;
@@ -346,25 +344,6 @@ export function createProviderCatalogRuntime({
     );
     if (sidebarModulesProblem) {
       throw Object.assign(new Error(sidebarModulesProblem), {
-        errorCode: ErrorCodes.INVALID_PARAMS,
-      });
-    }
-    if (
-      Object.prototype.hasOwnProperty.call(value, "updatePreference") &&
-      value.updatePreference !== "automatic" &&
-      value.updatePreference !== "manual"
-    ) {
-      throw Object.assign(new Error("updatePreference is invalid"), {
-        errorCode: ErrorCodes.INVALID_PARAMS,
-      });
-    }
-    if (
-      Object.prototype.hasOwnProperty.call(value, "lastNotifiedUpdateVersion") &&
-      (typeof value.lastNotifiedUpdateVersion !== "string" ||
-        value.lastNotifiedUpdateVersion.trim().length === 0 ||
-        value.lastNotifiedUpdateVersion.length > 128)
-    ) {
-      throw Object.assign(new Error("lastNotifiedUpdateVersion is invalid"), {
         errorCode: ErrorCodes.INVALID_PARAMS,
       });
     }

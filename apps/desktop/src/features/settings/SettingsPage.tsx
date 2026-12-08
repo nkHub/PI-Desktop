@@ -29,7 +29,6 @@ import {
   IconServer,
   IconSliders,
   IconSparkles,
-  IconCloudDown,
   IconMic,
   IconWorkflow,
 } from "../../components/icons";
@@ -190,7 +189,6 @@ export function SettingsPage() {
       modes: <IconWorkflow size={14} />,
       projects: <IconArchive size={14} />,
       system: <IconMonitor size={14} />,
-      sync: <IconCloudDown size={14} />,
       remoteHosts: <IconGlobe size={14} />,
       about: <IconInfo size={14} />,
     };

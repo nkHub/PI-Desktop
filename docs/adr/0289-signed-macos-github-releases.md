@@ -58,3 +58,16 @@ commit certificate material, yet a Developer ID certificate for team
   production users on the Gatekeeper warning path.
 - Hard-code the identity in `apps/desktop/package.json`: rejected, local
   packaging without the certificate must keep working (D078).
+
+## Amendment: the in-app update lane is removed
+
+[ADR 0349](0349-remove-in-app-update-delivery.md) removes `electron-updater`
+and every surface that reported or drove it, because this single-user build has
+no distribution channel and nothing consumed the feed. Decision 5 above no
+longer holds: packaged macOS does not update in-app.
+
+Everything else here stands. The Developer ID signing lane, the notarytool
+submission and stapling, the `CSC_NAME` identity pin, the Actions-secret-only
+certificate handling, the hardened runtime and its minimum entitlements, and
+the upload of the signed artifacts to the GitHub Release are unchanged — they
+are what make a hand-installed build trustworthy.
