@@ -386,31 +386,6 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
       };
     },
     /**
-     * The single open ask of a session, or `null` when none or several are
-     * open: an answer that cannot be attributed to exactly one question must
-     * fail closed rather than guess.
-     */
-    openAsk(sessionId: string) {
-      const open = agentHost.pendingInputRequests(sessionId);
-      if (open.length !== 1) return null;
-      const [entry] = open;
-      return {
-        inputId: entry.input.id,
-        turnId: entry.input.turnId,
-        requestId: entry.original.requestId,
-        toolCallId: entry.original.toolCallId,
-        questions: entry.original.questions,
-      };
-    },
-    /** Resolve one open ask through the Host-owned input path. */
-    async resolveOpenAsk(input: { sessionId: string; inputId: string; answers: Array<string[] | null> }) {
-      return forIpc(() => agentHost.respondInput(DESKTOP_PRINCIPAL, {
-        inputId: input.inputId,
-        answers: input.answers,
-        context: { requestId: `live-voice:${input.sessionId}` },
-      }));
-    },
-    /**
      * Resolve a Composer ask card through the Host-owned input path, matched
      * by the runtime request id the card carries. Returns `null` when this
      * Host holds no matching open input — including the re-entrant call the

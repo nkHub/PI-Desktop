@@ -220,11 +220,7 @@ test("app quit waits for one idempotent teardown before allowing the follow-up q
   assert.match(shutdownSource, /if \(state\.shutdownComplete\) return/);
   assert.match(shutdownSource, /event\.preventDefault\(\)/);
   assert.match(shutdownSource, /if \(state\.shutdownPromise \|\| quitConfirmationPending\) return/);
-  assert.ok(
-    shutdownSource.indexOf('logger.app("lifecycle", "info", "app shutdown")') <
-      shutdownSource.indexOf("await liveCallService?.endForLifecycle"),
-    "the confirmed shutdown boundary must be logged before awaited cleanup",
-  );
+  assert.match(shutdownSource, /logger\.app\("lifecycle", "info", "app shutdown"\)/);
   assert.ok(
     shutdownSource.indexOf("event.preventDefault()") <
       shutdownSource.indexOf("if (state.shutdownPromise || quitConfirmationPending) return"),

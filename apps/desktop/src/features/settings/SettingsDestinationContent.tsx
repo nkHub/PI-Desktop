@@ -10,7 +10,6 @@ import { AgentMcpPage } from "../../components/settings/AgentMcpPage";
 import { AgentSubagentsPage } from "../../components/settings/AgentSubagentsPage";
 import { RemoteHostsPage } from "../../components/settings/RemoteHostsPage";
 import { ConfigSyncPage } from "../../components/settings/ConfigSyncPage";
-import { VoiceSettingsSection } from "./voice/VoiceSettingsSection";
 import { AgentInstructionsSection } from "./agent-sections";
 import { AboutSettings } from "./pages/AboutSettings";
 import { AgentBehaviorSettings } from "./pages/AgentBehaviorSettings";
@@ -93,14 +92,6 @@ export function SettingsDestinationContent({
           settings={settings}
           saveSettings={saveSettings}
           platform={platform}
-        />
-      )}
-
-      {tab === "voice" && !tabHidden && settings && (
-        <VoiceSettingsSection
-          t={t}
-          settings={settings}
-          saveSettings={saveSettings}
         />
       )}
 

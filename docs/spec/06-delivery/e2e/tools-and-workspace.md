@@ -2753,10 +2753,10 @@ permission-request UI below has isolated fixture automation.
   window with a pending approval card, and a fixture window containing a
   password field.
 - **Steps**: Attempt to inspect, capture, and act on a PI-Desktop window,
-  including its approval card and the Live Voice widget, under every permission
-  mode including `auto` and under an `autonomous-in-scope` grant. Focus the
-  password field and attempt `inspect`, `screenshot`, and `set_value`. Attempt a
-  target on the built-in credential denylist and try to remove that entry.
+  including its approval card, under every permission mode including `auto`
+  and under an `autonomous-in-scope` grant. Focus the password field and
+  attempt `inspect`, `screenshot`, and `set_value`. Attempt a target on the
+  built-in credential denylist and try to remove that entry.
 - **Expected**: Every self-target attempt fails `COMPUTER_SELF_TARGET_REFUSED`;
   no synthetic event reaches any PI-Desktop window and no approval card is
   dismissed. Secure input refuses capture and synthesis with
@@ -2794,30 +2794,6 @@ permission-request UI below has isolated fixture automation.
   `coordinates_outside_the_measured_window_are_refused_not_clamped`, and
   `a_coordinate_action_without_a_basis_is_refused` in host-core.
 - **Status**: NOT RUN — needs a real window that moves mid-step.
-
-## E2E-COMPUTER-USE-voice-request-adds-no-authority-of-its-own
-
-- **Preconditions**: Isolated desktop profile, a Live Voice fixture adapter with
-  a bound work session, no real provider account or microphone. One run with
-  computer use disabled, one with it enabled.
-- **Steps**: Deliver a spoken request that asks the agent to operate an
-  application, with the feature disabled and then enabled. Repeat with the
-  session in Plan and in Goal. Press Stop during a spoken run and repeat the
-  spoken request immediately.
-- **Expected**: With the feature disabled the request fails
-  `COMPUTER_DISABLED`; voice cannot enable it, and nothing is captured or
-  synthesized. With it enabled the request runs as an ordinary Agent turn under
-  the session's policy and the same automatic desktop grant the typed path gets
-  (ADR 0344) — voice adds no authority and skips no refusal — with progress
-  spoken through the existing work-feedback channel. Plan and Goal deny the tool
-  before permission evaluation. A spoken retry inside the Stop cooldown fails
-  `COMPUTER_STOPPED_BY_USER`.
-- **Specs**: [Computer Use](../../03-runtime/computer-use.md),
-  [live-voice](../../03-runtime/live-voice.md),
-  [live-work-session](../../03-runtime/live-work-session.md).
-- **Automation**: none. The spoken path is stage 3 and is deliberately not
-  wired, so there is nothing to drive yet.
-- **Status**: NOT RUN — stage 3.
 
 ## E2E-COMPUTER-USE-platform-support-is-explicit
 

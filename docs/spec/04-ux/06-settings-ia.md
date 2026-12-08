@@ -58,18 +58,17 @@ the page underneath keeps its state.
   1. **Appearance / 外观** — Lucide `Palette` (theme, language, type, chrome)
   2. **Conversation / 对话** — Lucide `MessageSquare` (transcript presentation and composer input)
   3. **Shortcuts / 快捷键** — Lucide `Keyboard` (keyboard shortcuts)
-  4. **Voice / 语音** — Lucide `Mic` (Live Voice enablement and provider bindings)
-  5. **Behavior / 行为** — Lucide `SlidersHorizontal` (session defaults, execution, computer use)
-  6. **Models / 模型** — Lucide `Bot` (providers and default model)
-  7. **Instructions / 指令** — Lucide `FileText` (global and project instruction files)
-  8. **Skills / 技能** — Lucide `BookOpen` (reusable agent instructions)
-  9. **MCP** — Lucide `Server` (agent connections)
-  10. **Subagents / 子智能体** — Lucide `Sparkles` (built-in and personal parallel agents)
-  11. **Projects / 项目** — Lucide `Archive` (durable project index)
-  12. **System / 系统** — Lucide `Monitor` (network, storage, power, window close behavior)
-  13. **Cloud sync / 云同步** — Lucide `CloudDownload` (encrypted portable configuration backup and bidirectional sync; Experimental, all builds)
-  14. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
-  15. **Info / 信息** — Lucide `Info` (versions, logs, updates, developer)
+  4. **Behavior / 行为** — Lucide `SlidersHorizontal` (session defaults, execution, computer use)
+  5. **Models / 模型** — Lucide `Bot` (providers and default model)
+  6. **Instructions / 指令** — Lucide `FileText` (global and project instruction files)
+  7. **Skills / 技能** — Lucide `BookOpen` (reusable agent instructions)
+  8. **MCP** — Lucide `Server` (agent connections)
+  9. **Subagents / 子智能体** — Lucide `Sparkles` (built-in and personal parallel agents)
+  10. **Projects / 项目** — Lucide `Archive` (durable project index)
+  11. **System / 系统** — Lucide `Monitor` (network, storage, power, window close behavior)
+  12. **Cloud sync / 云同步** — Lucide `CloudDownload` (encrypted portable configuration backup and bidirectional sync; Experimental, all builds)
+  13. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
+  14. **Info / 信息** — Lucide `Info` (versions, logs, updates, developer)
   Rail icons are decorative (`aria-hidden` via the SVG default) and stay
   monochrome with the rail label, except on the selected row, where the glyph
   takes the accent alongside the row's accent-tinted pill; do not reuse
@@ -82,7 +81,7 @@ the page underneath keeps its state.
   search results.
 - The directory remains a flat searchable list in the same exact order. For
   scanability, the destinations are shown in four titled visual clusters:
-  `Preferences` / `偏好` (Appearance, Conversation, Shortcuts, Voice),
+  `Preferences` / `偏好` (Appearance, Conversation, Shortcuts),
   `Agent` / `智能体` (Behavior, Models, Instructions, Skills, MCP, Subagents),
   `Workspace` / `工作区` (Projects), and `System` / `系统` (System, Cloud sync,
   Remote Hosts, Info; Cloud sync and Remote Hosts are Experimental destinations
@@ -91,11 +90,6 @@ the page underneath keeps its state.
   separation; no divider lines are rendered. These are visual landmarks only,
   not a second navigation level.
   When search filters the directory, empty clusters and their headings disappear.
-- **Voice** is a regular Preferences destination after Shortcuts, present in
-  every build with no Experimental badge and no developer-mode requirement. Its
-  rail row, page, search hits, and idle Composer entry are available to all
-  users.
-  It is the only place to enable Live Voice. See the Voice section below.
 - Every destination opens with a **page header**: the rail's glyph repeated at
   page scale on an accent-tinted fill, the page title, and — for destinations
   whose own content does not already start with a description — one line saying
@@ -505,37 +499,6 @@ history stays host-owned (`session.endTurn.usage`, `stats.getTokenUsageHistory`)
 The user-facing dashboard is marketplace plugin `pi.token-insights`, opened from
 the command palette (`usage`, `tokens`, `用量`). Settings search does not index
 a usage tab.
-
-### Voice
-
-- This destination owns Live Voice enablement and provider bindings, and is
-  reachable in every build without developer mode. Its enable card keeps the
-  explanation behind the heading's help mark and the Model configuration link
-  on the card's heading line, so no control floats between the rows. Disabled
-  Live Voice has no Composer voice or work icon; enabling it reveals one
-  preparation entry, never auto-starts a call, and never grants work access.
-- Bind an existing compatible provider account, choose the exact next-call
-  binding, and configure its model, voice, and explicit Realtime profile where
-  applicable. An account card with nothing bound shows only its picker: the
-  next-call, model, voice, and profile rows appear with the binding instead of
-  rendering as empty disabled controls. Readiness describes that selected
-  binding, not whether any other configured provider is ready. Credentials
-  remain in the existing Host/Main systems and are not shown or copied into the
-  renderer.
-- Provider-binding edits remain locked while that binding is active. Turning
-  Live Voice off ends the call, but the global compact call bar remains visible
-  through Main termination and renderer media cleanup, including while Settings
-  replaces the chat shell. An unconfirmed release keeps its error visible and
-  suppresses another Start until the app is restarted.
-- Work authorization belongs to an explicit opt-in and target in next-call
-  preparation, not to the Settings enable switch. Context sharing is a separate
-  unchecked, transient next-call choice. Settings copy distinguishes the
-  default voice-only call from explicitly authorized work requests.
-- Legacy Dictation and Host Speech settings remain hidden and their stored
-  values retain their meaning. No new persisted preference, IPC, provider
-  fallback, or permission rule is introduced. See
-  [Live Voice](../03-runtime/live-voice.md) and
-  [Live Work](../03-runtime/live-work-session.md).
 
 ### Shortcuts (`shortcuts` tab)
 - **Keyboard shortcuts** card:
@@ -1110,7 +1073,7 @@ system while preserving their different data ownership:
    sidebar and page stay mounted underneath and keep their state
 2. Rail shows the search pill at the top, no footer action, and exactly
    Appearance / 外观,
-   Conversation / 对话, Shortcuts / 快捷键, Voice / 语音, Behavior / 行为,
+   Conversation / 对话, Shortcuts / 快捷键, Behavior / 行为,
    Models / 模型, Instructions / 指令, Skills / 技能, MCP, Subagents / 子智能体,
    Projects / 项目, System / 系统, Cloud sync / 云同步 and Remote Hosts /
    远程主机 (both Experimental, all builds), and Info / 信息 in that order. The

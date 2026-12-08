@@ -17,7 +17,7 @@ never switch the desktop user's current project, session, draft or scroll positi
 A computer browser on the same LAN can use the same interface.
 
 The following are **P0 release requirements**, not optional polish. Scenario
-numbers refer to the [WebUI acceptance catalog](../06-delivery/e2e/live-and-remote.md#lan-webui-mvp-acceptance).
+numbers refer to the [WebUI acceptance catalog](../06-delivery/e2e/remote-control.md#lan-webui-mvp-acceptance).
 
 | ID | What the user must be able to do | Acceptance |
 |---|---|---|

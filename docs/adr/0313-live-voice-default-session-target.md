@@ -1,6 +1,6 @@
 # ADR 0313: Default Live Work to the Current Composer Session
 
-- Status: Accepted
+- Status: Superseded by [ADR 0348](0348-remove-live-voice.md)
 - Date: 2026-09-30
 - Related: Live Voice Work Session Integration, ADR 0311
 

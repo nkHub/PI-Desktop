@@ -8618,13 +8618,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn settings_set_round_trips_live_voice_without_changing_dictation_settings() {
+    async fn settings_set_round_trips_unknown_sections_without_changing_dictation_settings() {
         let data_dir = tempfile::tempdir().unwrap();
         let mut app_state = AppState::open(data_dir.path()).unwrap();
         app_state.handshook = true;
         let state = Arc::new(Mutex::new(app_state));
         let tx = mpsc::unbounded_channel().0;
-        let live_voice = json!({
+        // Stored settings from an older build may still carry a section the
+        // current app no longer models; it must survive untouched.
+        let retired_section = json!({
             "enabled": false,
             "selectedBindingId": "codex-main",
             "bindings": [{
@@ -8645,7 +8647,7 @@ mod tests {
         handle_request(
             state.clone(),
             "settings.set",
-            json!({ "liveVoice": live_voice, "voice": dictation }),
+            json!({ "retiredSection": retired_section, "voice": dictation }),
             tx.clone(),
         )
         .await
@@ -8662,7 +8664,7 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(stored["liveVoice"], live_voice);
+        assert_eq!(stored["retiredSection"], retired_section);
         assert_eq!(stored["voice"], dictation);
         assert_eq!(stored["theme"], "light");
     }

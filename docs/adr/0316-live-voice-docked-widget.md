@@ -1,6 +1,6 @@
 # ADR 0316: The Live Voice call bar is a docked desktop widget window
 
-- Status: Accepted
+- Status: Superseded by [ADR 0348](0348-remove-live-voice.md)
 - Date: 2026-10-01
 - Related: ADR 0086, ADR 0275
 

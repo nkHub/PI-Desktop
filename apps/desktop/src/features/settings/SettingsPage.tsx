@@ -181,7 +181,6 @@ export function SettingsPage() {
       appearance: <IconPalette size={14} />,
       chat: <IconChat size={14} />,
       shortcuts: <IconKeyboard size={14} />,
-      voice: <IconMic size={14} />,
       behavior: <IconSliders size={14} />,
       agent: <IconBot size={14} />,
       instructions: <IconFileText size={14} />,

@@ -5460,3 +5460,18 @@ See ADR 0344.
   every spelling and asks for `path` alone. Identical values still fold.
 - Transcripts recorded earlier keep their meaning: the compaction file-op
   collector still reads `path` first, which is how those calls ran.
+
+## 2026-12-08 — The Live Voice subsystem is removed (D691)
+
+- The application keeps exactly one voice capability: Dictation, plus the Host
+  Speech bindings plugins already use. Live Voice and its call-scoped work path
+  are deleted rather than gated, because two consent models, two capture-lease
+  contracts, and two failure vocabularies for one microphone cost more than the
+  feature returned.
+- Dictation keeps `microphone-lease.ts` and `microphone-permissions.ts`, so the
+  capture lease and the media-permission refusal rules are unchanged. Stored
+  settings keep a `liveVoice` section untouched and the queue keeps its
+  `voice_origin_json` column for existing rows; nothing reads either.
+- AskTool questions and permission approvals are decided in the desktop UI only,
+  and computer use loses its planned spoken entry point. See
+  [ADR 0348](../../adr/0348-remove-live-voice.md).

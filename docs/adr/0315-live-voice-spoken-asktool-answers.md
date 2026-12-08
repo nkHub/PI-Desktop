@@ -1,6 +1,6 @@
 # ADR 0315: A Spoken Answer Selects Among an Open asktool Question's Own Options
 
-- Status: Accepted for implementation
+- Status: Superseded by [ADR 0348](0348-remove-live-voice.md)
 - Date: 2026-10-01
 - Related: [ADR 0313](0313-live-voice-default-session-target.md), ADR 0310,
   ADR 0311

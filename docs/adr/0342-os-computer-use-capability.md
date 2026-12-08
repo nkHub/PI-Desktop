@@ -13,6 +13,8 @@
   [03-runtime/computer-use](../spec/03-runtime/computer-use.md) ·
   [03-runtime/03-tools-and-permissions](../spec/03-runtime/03-tools-and-permissions.md) ·
   [05-security/01-security](../spec/05-security/01-security.md)
+- Amendment: [ADR 0348](0348-remove-live-voice.md) removes Live Voice, so
+  every spoken-entry-point reference below no longer applies.
 
 ## Context
 

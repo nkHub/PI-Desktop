@@ -119,7 +119,7 @@
   production `VoiceService` lifecycle with only the runtime and clock mocked.
   The separate Linux RSS measurement verifies that `TranscribeModel.dispose()`
   returns memory to the OS and that the existing lazy-load path reloads it.
-- **Specs:** [Live Voice](../../03-runtime/live-voice.md).
+- **Specs:** [Speech](../../03-runtime/20-speech.md).
 
 ## E2E-POWER-keep-awake-setting
 

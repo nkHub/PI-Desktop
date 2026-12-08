@@ -18,8 +18,8 @@ test("visualization frames get no permission from the default-session handlers",
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   t.after(() => server.close());
-  const { installLiveMicrophonePermissionHandlers, isGenUiPermissionRequester } = await server.ssrLoadModule(
-    "/electron/main/live-voice/microphone-permissions.ts",
+  const { installMicrophonePermissionHandlers, isGenUiPermissionRequester } = await server.ssrLoadModule(
+    "/electron/main/microphone-permissions.ts",
   );
 
   const trustedUrl = "http://localhost:5173/";
@@ -29,15 +29,12 @@ test("visualization frames get no permission from the default-session handlers",
     getURL: () => trustedUrl,
     mainFrame: { url: trustedUrl, processId: 5, routingId: 6 },
   };
-  const window = { isDestroyed: () => false, webContents: contents };
   const handlers = {};
-  installLiveMicrophonePermissionHandlers({
+  installMicrophonePermissionHandlers({
     targetSession: {
       setPermissionRequestHandler: (handler) => { handlers.request = handler; },
       setPermissionCheckHandler: (handler) => { handlers.check = handler; },
     },
-    getMainWindow: () => window,
-    hasReservation: () => true,
   });
   const request = (permission, details) => {
     let decision = null;
@@ -55,8 +52,11 @@ test("visualization frames get no permission from the default-session handlers",
   assert.equal(isGenUiPermissionRequester("PI-GENUI://session/x/y.html"), true);
   assert.equal(isGenUiPermissionRequester(undefined, "http://localhost:5173/"), false);
 
-  // Existing behavior for the app itself is unchanged.
+  // Unrelated permissions keep working for the app itself, because installing a
+  // handler replaces the platform default for the whole session.
   assert.equal(request("clipboard-sanitized-write", { requestingUrl: trustedUrl, isMainFrame: true }), true);
   assert.equal(handlers.check(contents, "clipboard-sanitized-write", "http://localhost:5173", {}), true);
-  assert.equal(request("media", { requestingUrl: trustedUrl, isMainFrame: true, mediaTypes: ["audio"] }), true);
+  // Renderer-side microphone capture is not a supported path: dictation records in Main.
+  assert.equal(request("media", { requestingUrl: trustedUrl, isMainFrame: true, mediaTypes: ["audio"] }), false);
+  assert.equal(handlers.check(contents, "media", "http://localhost:5173", { mediaType: "audio" }), false);
 });

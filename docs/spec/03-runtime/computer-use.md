@@ -5,10 +5,10 @@
 > [ADR 0342](../../adr/0342-os-computer-use-capability.md) and amended by
 > [ADR 0344](../../adr/0344-computer-use-whole-desktop-grant.md) and
 > [ADR 0347](../../adr/0347-windows-computer-use-patterns-with-physical-fallback.md).
-> The agent is the only caller; the spoken entry point is specified here and built
-> in stage 3. The refusals, the loop, the tool's own paths, and the Windows
-> backend's tree and pattern dispatch are covered by unit tests, and the Windows
-> backend additionally proves enumeration and tree reads against a live desktop.
+> The agent is the only caller. The refusals, the loop, the tool's own paths, and
+> the Windows backend's tree and pattern dispatch are covered by unit tests, and
+> the Windows backend additionally proves enumeration and tree reads against a
+> live desktop.
 > Linux reports `COMPUTER_PLATFORM_UNSUPPORTED` until its stage 2 backend lands.
 > See [computer-use evidence](../../implementation/computer-use-evidence.md).
 
@@ -22,19 +22,10 @@ move between windows the host does not refuse (ADR 0344). The user is not asked
 which window, and the capability's bounds are the refusals, the action budget,
 the idle expiry, and Stop.
 
-The spoken entry point is deliberately not wired in stage 1. When it lands,
-Live Voice gains no authority of its own — a spoken request becomes a work
-request on the bound session
-([Live Voice Work Session Integration](live-work-session.md)), the existing
-Agent turn calls the tool, and the session's model, permission mode, and
-approval cards apply unchanged. Voice-driven computer use will be task
-delegation, not per-frame teleoperation.
-
 | Surface | Owner | Reach |
 |---|---|---|
 | `Browser` tool (`pi.browser`, ADR 0170) | Bundled plugin over allowlisted CDP | The embedded `WebContentsView` guest only |
 | `Computer` tool (this page) | Electron main, gated by host-core | Every native window the host does not refuse, one bound at a time |
-| Live Voice | Electron main and renderer | Audio, transcript, and work delegation; no input synthesis |
 
 ## Ownership and process model
 
@@ -100,14 +91,13 @@ Rules:
 - The model may ask to switch to a window the host listed, and may not invent
   one. It cannot widen the scope, raise a budget, or disable a refusal, and a
   refused window reported to it is a step, not a retry loop.
-- There is at most one active grant per desktop instance, mirroring the single
-  Live Voice call slot. A grant belongs to the session and turn chain that owns
-  it; a subagent inherits the active grant and cannot create a second one.
+- There is at most one active grant per desktop instance. A grant belongs to
+  the session and turn chain that owns it; a subagent inherits the active
+  grant and cannot create a second one.
 - Enabling the feature is the user's decision and has no automatic deadline
-  (ADR 0310). Every permission mode behaves the same way. When the spoken path
-  lands (stage 3) it adds no authority of its own: a spoken request becomes a
-  work request on a session, and that session's turn gets the same automatic
-  grant and the same refusals as a typed one.
+  (ADR 0310). Every permission mode behaves the same way: a session's turn gets
+  the same automatic grant and the same refusals whether its prompt was typed or
+  delegated.
 - The user can always revoke: the indicator's Stop, closing the target, or
   disabling the feature. Stop revokes the grant **and** aborts the turn that
   holds it, and host-core refuses an agent-minted grant with
@@ -123,7 +113,7 @@ These two refusals are not reachable by any permission mode, setting, grant
 option, or `auto` policy:
 
 1. **The capability never targets PI-Desktop's own windows** — approval cards,
-   settings, secrets surfaces, the Live Voice widget, plugin views. Synthetic
+   settings, secrets surfaces, plugin views. Synthetic
    input into this application is a direct permission-broker bypass.
 2. **Capture and synthesis both refuse while the OS reports a secure input
    state, or while the focused element is a password field.** The refusal is

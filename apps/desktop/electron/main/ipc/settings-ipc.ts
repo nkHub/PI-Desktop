@@ -2,7 +2,6 @@ import { IPC, isSubagentStyle, type UpdatePreference } from "@pi-desktop/shared"
 import type { AgentSidecar } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
 import type { IpcRegistrar } from "./types";
-import type { LiveCallService } from "../live-voice/call-service";
 import type { AppSettings } from "@pi-desktop/shared";
 import { currentSystemProxyRelayUrl } from "../network-proxy";
 
@@ -43,7 +42,6 @@ export type SettingsIpcDependencies = {
   applyForegroundCacheWarming: (settings?: { foregroundCacheWarmingEnabled?: unknown } | null) => void;
   applyUpdatePreference: (preference: UpdatePreference) => void;
   resolveEffectiveCommandShell: () => Promise<unknown>;
-  liveCallService?: Pick<LiveCallService, "beginSettingsWrite" | "settingsWritten">;
 };
 
 /** Register app settings and command-shell channels. */
@@ -65,7 +63,6 @@ export function registerSettingsIpc({
   applyForegroundCacheWarming,
   applyUpdatePreference,
   resolveEffectiveCommandShell,
-  liveCallService,
 }: SettingsIpcDependencies): void {
   let host: HostProcess | null = null;
   let sidecar: AgentSidecar | null = null;
@@ -95,27 +92,20 @@ export function registerSettingsIpc({
     const prospectiveSettings = validatedSettings && typeof validatedSettings === "object" && !Array.isArray(validatedSettings)
       ? { ...currentSettings, ...(validatedSettings as Partial<AppSettings>) }
       : currentSettings;
-    const releaseSettingsWrite = liveCallService?.beginSettingsWrite(prospectiveSettings);
-    let result: { ok: true };
-    try {
-      result = await owner.call<{ ok: true }>("settings.set", validatedSettings);
-      if (getHost() === owner) {
-        const invalidation = cacheWarmingSettingsChanged(validatedSettings, currentSettings, prospectiveSettings)
-          ? getSidecar()?.call("agent.invalidateCacheWarming", { all: true }).catch(() => undefined)
-          : undefined;
-        if (typeof validatedSettings?.foregroundCacheWarmingEnabled === "boolean") {
-          applyForegroundCacheWarming(validatedSettings);
-        }
-        await invalidation;
+    const result = await owner.call<{ ok: true }>("settings.set", validatedSettings);
+    if (getHost() === owner) {
+      const invalidation = cacheWarmingSettingsChanged(validatedSettings, currentSettings, prospectiveSettings)
+        ? getSidecar()?.call("agent.invalidateCacheWarming", { all: true }).catch(() => undefined)
+        : undefined;
+      if (typeof validatedSettings?.foregroundCacheWarmingEnabled === "boolean") {
+        applyForegroundCacheWarming(validatedSettings);
       }
-      // settings.set acknowledges the write; it does not return the stored settings.
-      const style = validatedSettings?.subagentStyle;
-      if (isSubagentStyle(style)) {
-        sendToRenderer(IPC.event.settingsChanged, { subagentStyle: style });
-      }
-      await liveCallService?.settingsWritten(prospectiveSettings);
-    } finally {
-      releaseSettingsWrite?.();
+      await invalidation;
+    }
+    // settings.set acknowledges the write; it does not return the stored settings.
+    const style = validatedSettings?.subagentStyle;
+    if (isSubagentStyle(style)) {
+      sendToRenderer(IPC.event.settingsChanged, { subagentStyle: style });
     }
     const updatePreference = (validatedSettings as { updatePreference?: unknown })
       .updatePreference;

@@ -1030,8 +1030,10 @@ CREATE UNIQUE INDEX idx_turn_queue_idempotency
   promoted entries are delivered first in click order and the remaining entries
   keep their `position` order. `queueReorder` swaps two adjacent non-promoted
   `position` values and refuses a promoted entry.
-- `user_message_id` and `voice_origin_json` (schema v20) retain the stable
-  user-message identity and optional Live Voice operation provenance across
+- `user_message_id` retains the stable user-message identity across restart.
+- `voice_origin_json` (schema v20) stays in the schema for existing rows and
+  reads; nothing writes it any more, so a queue entry recovered after restart
+  carries no operation provenance.
   restart. They are metadata only: queue recovery still does not replay work.
   `IDEMPOTENCY_CONFLICT`. A session holds at most eight entries.
 - `attachments_json` keeps the prompt's attachment references; bytes stay in

@@ -436,7 +436,7 @@ automatic grant for a cooldown, so stopping ends a run rather than a call.
 
 Two refusals hold under every permission mode, setting, and grant option: the
 capability never targets PI-Desktop's own windows — approval cards, settings,
-secrets surfaces, the Live Voice widget, plugin views — and both capture and
+secrets surfaces, plugin views — and both capture and
 synthesis refuse while the OS reports a secure input state or a password field
 holds focus. A user-editable application denylist sits above them, and its
 built-in credential-surface entries cannot be removed.

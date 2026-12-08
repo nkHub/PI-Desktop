@@ -42,10 +42,7 @@ import { createComposerTemplateLoader, registerWorkspaceIpc } from "./workspace-
 import { registerComposerIpc } from "./composer-ipc";
 import { registerSpeechIpc } from "./speech-ipc";
 import { registerVoiceIpc } from "./voice-ipc";
-import { registerLiveVoiceIpc } from "./live-voice-ipc";
-import type { LiveCallService } from "../live-voice/call-service";
 import type { ComposerSuggestionAnswer } from "../services/composer-suggestion";
-import type { LiveVoiceWidget } from "../live-voice/widget-window";
 import type { IpcRegistrar } from "./types";
 import type { createTraySessions } from "../tray-sessions";
 
@@ -87,8 +84,6 @@ export type RegisterIpcDependencies = {
   completionNoticeTurns: Set<string>;
   /** Mode definition catalog and staged run coordination (ADR mode-definitions). */
   modeServices: ModeServices;
-  liveCallService?: LiveCallService;
-  liveVoiceWidget?: LiveVoiceWidget;
   restartForStorage: () => void;
   mcpOAuth?: McpOAuthManager;
   markLifecycleDialogRendererReady: (window: BrowserWindow) => boolean;
@@ -212,8 +207,6 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     isDeveloperMode,
     sendToRenderer,
     voiceService,
-    liveCallService,
-    liveVoiceWidget,
   } = dependencies;
 
 
@@ -337,7 +330,6 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     applyForegroundCacheWarming,
     applyUpdatePreference: (preference) => updater.setPreference(preference),
     resolveEffectiveCommandShell,
-    liveCallService,
   });
   registerConfigSyncIpc({
     registrar,
@@ -364,7 +356,6 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     bindingForModel,
     onProviderInvalidated: async (providerId) => {
       await getSidecar()?.call("agent.invalidateCacheWarming", { providerId }).catch(() => undefined);
-      await liveCallService?.invalidateProvider(providerId);
     },
   });
   registerJevIpc({ registrar, logger });
@@ -585,9 +576,6 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
 
   if (voiceService) {
     registerVoiceIpc({ registrar, voiceService });
-  }
-  if (liveCallService && liveVoiceWidget) {
-    registerLiveVoiceIpc({ registrar, service: liveCallService, getMainWindow, widget: liveVoiceWidget });
   }
 
   registerRemoteHostIpc({ registrar });

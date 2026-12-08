@@ -1,6 +1,6 @@
 # ADR 0311: Recheck Live Work workspace identity at Host admission
 
-- Status: Implemented candidate
+- Status: Superseded by [ADR 0348](0348-remove-live-voice.md)
 - Date: 2026-09-29
 - Related: Live Voice Work Integration, ADR 0284
 

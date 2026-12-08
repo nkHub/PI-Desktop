@@ -1,4 +1,4 @@
-export type MicrophoneOwner = "dictation" | "live";
+export type MicrophoneOwner = "dictation";
 
 export class MicrophoneLeaseRegistry {
   private lease: { owner: MicrophoneOwner; token: string } | null = null;
