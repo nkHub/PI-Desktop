@@ -26,16 +26,12 @@ import {
 } from "./icons";
 import { AnchoredMenu } from "./settings/AnchoredMenu";
 import { cx } from "./ui";
-import { useRemoteProjects } from "../hooks/use-remote-projects";
-import { remoteProjectKey, type RemoteProjectEntry } from "../lib/remote-project-catalog";
-import { isRemoteSession } from "../lib/remote-session-safety";
 
 type ProjectMenuEntry = {
   key: string;
   name: string;
   title: string;
   localPath?: string;
-  remoteProject?: RemoteProjectEntry;
   /** The temporary group: a conversation that belongs to no project. */
   temporary?: true;
 };
@@ -79,7 +75,6 @@ export function HomeProjectSwitcher({
   const [highlight, setHighlight] = useState(0);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const remoteCatalog = useRemoteProjects(open && view === "list");
 
   const projects = useMemo(
     () =>
@@ -99,18 +94,11 @@ export function HomeProjectSwitcher({
         ? [{ key: TEMPORARY_KEY, name: temporaryLabel, title: t("project.noProjectHint"), temporary: true as const }]
         : []),
       ...filterSwitcherProjects(projects, query).map((project) => ({ key: project.key, name: project.name,
-        title: openProjects.find((item) => item.path === project.path)?.remote?.path
-          ?? (workspace?.path === project.path ? workspace.remote?.path : undefined)
-          ?? project.path, localPath: project.path })),
-      ...remoteCatalog.projects.filter((project) => `${project.label} ${project.hostLabel}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-        .map((project) => ({ key: `remote:${project.key}`, name: `${project.label} · ${project.hostLabel}`,
-          title: `${project.label} · ${project.hostLabel}`, remoteProject: project })),
+        title: project.path, localPath: project.path })),
     ],
-    [projects, query, remoteCatalog.projects, openProjects, workspace, temporaryLabel, t],
+    [projects, query, temporaryLabel, t],
   );
-  const activeKey = isRemoteSession(activeSession) && activeSession?.remoteHostKey && activeSession.remoteProjectId
-    ? `remote:${remoteProjectKey(activeSession.remoteHostKey, activeSession.remoteProjectId)}`
-    : normalizeProjectPath(activeProjectPath ?? path) || (temporary ? TEMPORARY_KEY : "");
+  const activeKey = normalizeProjectPath(activeProjectPath ?? path) || (temporary ? TEMPORARY_KEY : "");
   const cloneTarget = parseGitCloneUrl(cloneUrl, {
     allowInsecureHttp: allowInsecureUserEndpoints(settings),
   });
@@ -170,11 +158,6 @@ export function HomeProjectSwitcher({
   const selectMenuProject = async (project: ProjectMenuEntry) => {
     if (project.temporary) return selectTemporary();
     if (project.localPath) return selectProject(project.localPath);
-    if (busy || busyRef.current || !project.remoteProject?.connected) return;
-    busyRef.current = true; setBusy(true);
-    try { await newSession({ remoteProject: project.remoteProject }); close(); }
-    catch (error) { reportError(error); }
-    finally { busyRef.current = false; setBusy(false); }
   };
 
   const startClone = useCallback(async () => {
@@ -291,7 +274,7 @@ export function HomeProjectSwitcher({
             aria-haspopup="menu"
             aria-expanded={open}
             aria-label={`${t("project.switchProject")}: ${temporary ? t("project.noProject") : name}`}
-            title={temporary ? t("project.noProjectHint") : (workspace?.path === path ? workspace?.remote?.path : undefined) || path || t("project.switchProject")}
+            title={temporary ? t("project.noProjectHint") : path || t("project.switchProject")}
             disabled={busy}
             onClick={toggle}
           >
@@ -399,7 +382,7 @@ export function HomeProjectSwitcher({
                       current && "is-current",
                       highlight === index && "is-active",
                     )}
-                    disabled={busy || project.remoteProject?.connected === false}
+                    disabled={busy}
                     onMouseEnter={() => setHighlight(index)}
                     onClick={() => void selectMenuProject(project)}
                   >
@@ -419,8 +402,6 @@ export function HomeProjectSwitcher({
               })
             )}
           </div>
-          {remoteCatalog.busy && <p role="status">{t("remote:loading")}</p>}
-          {remoteCatalog.error && <p role="alert">{remoteCatalog.error}</p>}
           <div className="home-project-switcher-divider" aria-hidden />
           <button
             type="button"

@@ -82,7 +82,7 @@
   - [e2e/plugins-and-extensions.md](06-delivery/e2e/plugins-and-extensions.md)
   - [e2e/plans-goals-automation.md](06-delivery/e2e/plans-goals-automation.md)
   - [e2e/ui-shell.md](06-delivery/e2e/ui-shell.md)
-  - [e2e/remote-control.md](06-delivery/e2e/remote-control.md)
+  - [e2e/lan-webui.md](06-delivery/e2e/lan-webui.md)
 - [05-change-checklist.md](06-delivery/05-change-checklist.md)
 - [06-release-runbook.md](06-delivery/06-release-runbook.md)
 - [plugin-reviews-test-plan.md](06-delivery/plugin-reviews-test-plan.md)

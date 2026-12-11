@@ -91,7 +91,7 @@ function setup() {
     fileManagerProjects: new Set(), fileManagerTabReceipts: {},
     sessions: [
       session("A", "/work/app"), session("B", "/work/app/"), session("C", "/work/app"),
-      session("D", "/work/other"), session("R", "/work/app", "remote"),
+      session("D", "/work/other"),
     ],
   };
   const get = () => state;
@@ -121,13 +121,10 @@ test("switching conversations of one project keeps the project view on screen", 
   assert.deepEqual(get().workPanelTabs, [projectTab]);
   assert.equal(get().activeWorkPanelTabId, projectTab.id);
 
-  // Another project, or a remote conversation, keeps its own panel.
+  // Another project keeps its own panel.
   select("D");
   assert.deepEqual(get().workPanelTabs, []);
   assert.equal(get().workPanelOpen, false);
-  select("A");
-  select("R");
-  assert.deepEqual(get().workPanelTabs, []);
 });
 
 test("only a project view that is on screen follows the switch", () => {

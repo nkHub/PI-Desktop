@@ -139,6 +139,9 @@ impl Database {
             .ok_or_else(|| anyhow!("remote project binding missing"))
     }
 
+    /// Only tests build a remote binding now that the desktop can no longer
+    /// pair a host; the fail-closed read paths still need one to exercise.
+    #[cfg(test)]
     pub fn create_remote_project_group(
         &self,
         name: &str,

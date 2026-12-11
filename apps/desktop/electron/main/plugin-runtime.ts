@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { MAX_PLUGIN_BINARY_RESPONSE_BYTES, pluginNetFetch, parseFetchRedirect, type PluginFetchTransport } from "./plugin-net-fetch";
 import type { LoadedSkillDocument } from "./skill-document";
-import { assertLocalPluginRoot, pluginFsReadOptions, readRemotePluginFiles, type PluginRemoteFilesRead } from "./plugin-remote-files";
+import { assertLocalPluginRoot, pluginFsReadOptions } from "./plugin-fs-options";
 import { getModuleDirectory } from "./module-path";
 import {
   SESSION_WRITE_GRANTS,
@@ -366,7 +366,6 @@ export type PluginHostServices = {
    * test host without scope records keeps every plugin global.
    */
   pluginActiveInProject?: (pluginId: string, projectPath: string | null | undefined) => boolean;
-  readRemoteWorkspaceFiles?: PluginRemoteFilesRead;
   /** The set of `contributes.agentExtensions` modules changed (load/unload). */
   agentExtensionsChanged?: () => void;
   getLocale?: () => string;
@@ -5314,17 +5313,6 @@ export class PluginRuntime {
     return pluginWorkspacePath(this.services, sessionId);
   }
 
-  private remoteFsRead(loaded: LoadedPlugin, operation: "list" | "preview", ref: string, options?: PluginFsReadOptions) {
-    this.assertPermission(loaded, "fs.read");
-    const rule = loaded.fsPolicy.read ?? { root: "workspace", scope: [] };
-    return readRemotePluginFiles({
-      workspacePath: this.fsRoot(loaded, rule), currentWorkspacePath: () => this.fsRoot(loaded, rule),
-      isActive: () => this.loaded.get(loaded.manifest.id) === loaded,
-      scope: rule.scope, read: this.services.readRemoteWorkspaceFiles,
-      audit: (entry) => this.services.audit?.({ ...entry, pluginId: loaded.manifest.id }),
-    }, operation, ref, options);
-  }
-
   private assertFileWorkspace(loaded: LoadedPlugin, options?: PluginFsReadOptions): void {
     if (!options) return;
     if (this.loaded.get(loaded.manifest.id) !== loaded) throw apiError("PLUGIN_UNLOADED", "The plugin was unloaded during the file request");
@@ -6214,9 +6202,8 @@ export class PluginRuntime {
         },
         readPreview: async (pathFromRoot: string, options?: PluginFsReadOptions) => {
           const admitted = this.captureFileWorkspace(loaded, options);
-          const remote = await this.remoteFsRead(loaded, "preview", pathFromRoot, admitted);
-          if (remote && remote.kind !== "list") return remote;
           this.assertFileWorkspace(loaded, admitted);
+          assertLocalPluginRoot(admitted.workspacePath);
           const { full, rel } = await this.resolveFsRequest(
             loaded,
             "read",
@@ -6388,8 +6375,6 @@ export class PluginRuntime {
          */
         list: async (pathFromRoot: string, options?: PluginFsReadOptions) => {
           const admitted = this.captureFileWorkspace(loaded, options);
-          const remote = await this.remoteFsRead(loaded, "list", pathFromRoot, admitted);
-          if (remote?.kind === "list") return remote.entries;
           this.assertFileWorkspace(loaded, admitted);
           this.assertPermission(loaded, "fs.read");
           const rule = loaded.fsPolicy.read ?? { root: "workspace", scope: [] };

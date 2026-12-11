@@ -1,7 +1,5 @@
-import { RemoteProjectGroups } from "./remote/RemoteProjectGroups";
-import { groupRemoteProjectSessions } from "../lib/remote-project-catalog";
 import { compareProjectGroups } from "../lib/project-order";
-import { isRemoteSession, sessionAllows } from "../lib/remote-session-safety";
+import { sessionAllows } from "../lib/session-safety";
 import {
   useCallback,
   useEffect,
@@ -743,8 +741,6 @@ export function Sidebar({
       const meta = projectMetaFor(rawPath, projectMeta);
       byPath.set(normalized, {
         path: rawPath,
-        displayPath: openProjects.find((project) => normalizeProjectPath(project.path) === normalized)?.remote?.path
-          ?? (normalizeProjectPath(workspace?.path) === normalized ? workspace?.remote?.path : undefined),
         key: normalized,
         name: projectName(rawPath, meta.name ?? name),
         sessions: [],
@@ -994,16 +990,14 @@ export function Sidebar({
       session: { ...session, title: taskTitle(session.title) },
       target,
       temporary,
-      space: isRemoteSession(session)
-        ? `${session.remoteWorkspaceLabel ?? t("remote:workspace")} · ${session.remoteHostLabel ?? t("remote:remote")}`
-        : temporary ? t("nav.hoverCardTemporarySpace") : entry?.name ?? projectName(projectPath),
+      space: temporary ? t("nav.hoverCardTemporarySpace") : entry?.name ?? projectName(projectPath),
       branch: entry?.branch,
     });
   }, [projectEntriesByPath, revealSessionHoverCard, t, taskTitle]);
 
   const temporarySessions = useMemo(
     () => filtered
-      .filter((session) => !normalizeProjectPath(session.projectPath) && !(isRemoteSession(session) && session.remoteProjectId))
+      .filter((session) => !normalizeProjectPath(session.projectPath))
       .sort(compareSessions),
     [filtered, compareSessions],
   );
@@ -1038,10 +1032,6 @@ export function Sidebar({
     recentSessions, projectEntries, pinnedSessionIds, projectCollapsed, expandedProjectSessions,
     recentSessionsLimit, showSessionsSection, showProjectsSection,
   );
-  const remoteProjectGroups = useMemo(() => groupRemoteProjectSessions(
-    filtered.filter((session) => isRemoteSession(session) && !pinnedSessionIds.has(session.id)), compareSessions,
-    displayProjectSort,
-  ), [filtered, pinnedSessionIds, compareSessions, displayProjectSort]);
   // Flat ordered list of every visible session id — used for Shift+click range
   // selection. Follows render order; a project session also listed under
   // Recent keeps its first (Recent) position.
@@ -1054,9 +1044,8 @@ export function Sidebar({
         if (!pinnedSessionIds.has(s.id)) ids.add(s.id);
       }
     }
-    for (const group of remoteProjectGroups) for (const session of group.sessions) ids.add(session.id);
     return [...ids];
-  }, [pinnedSessions, visibleRecentSessions, projectEntries, pinnedSessionIds, remoteProjectGroups]);
+  }, [pinnedSessions, visibleRecentSessions, projectEntries, pinnedSessionIds]);
 
   /** Handle multi-select click on a session row. Returns true if the click was consumed by multi-select. */
   const handleMultiSelectClick = (event: React.MouseEvent, sessionId: string): boolean => {
@@ -1505,7 +1494,6 @@ export function Sidebar({
   };
 
   const copySessionPath = async (session: SessionSummary) => {
-    if (isRemoteSession(session)) return;
     try {
       const { path } = await api.getSessionScratchPath(session.id);
       await copyTextToClipboard(path);
@@ -1516,7 +1504,6 @@ export function Sidebar({
   };
 
   const openSessionPath = async (session: SessionSummary) => {
-    if (isRemoteSession(session)) return;
     closeMenus(false);
     try {
       await api.openSessionScratchPath(session.id);
@@ -1745,16 +1732,12 @@ export function Sidebar({
                 icon: <IconCopy size={14} />,
                 onSelect: () => void copyConversationId(session),
               }),
-              ...(!isRemoteSession(session)
-                ? [
-                    sidebarMenuAction({
-                      id: "copy-session-path",
-                      label: t("nav.copySessionPath"),
-                      icon: <IconFolder size={14} />,
-                      onSelect: () => void copySessionPath(session),
-                    }),
-                  ]
-                : []),
+              sidebarMenuAction({
+                id: "copy-session-path",
+                label: t("nav.copySessionPath"),
+                icon: <IconFolder size={14} />,
+                onSelect: () => void copySessionPath(session),
+              }),
               sidebarMenuAction({
                 id: "copy-session-link",
                 label: t("nav.copySessionLink"),
@@ -1763,7 +1746,7 @@ export function Sidebar({
               }),
             ],
           }),
-          ...(settings?.developerMode === true && !isRemoteSession(session)
+          ...(settings?.developerMode === true
             ? [
                 sidebarMenuAction({
                   id: "open-session-path",
@@ -2109,8 +2092,6 @@ export function Sidebar({
     global?: boolean;
     recent?: boolean;
     showLastReplyDate?: boolean;
-    /** The `Remote` section heading already says these rows live on a host. */
-    insideRemoteSection?: boolean;
   };
   const renderSessionRow = (session: SessionSummary, options: RowOptions, { attention, counts, disclosure, hasRunningWorker }: CollaborationRowParts = {}) => {
     const meta = sessionMeta[session.id] ?? {};
@@ -2144,9 +2125,9 @@ export function Sidebar({
         key={session.id}
         className={`thread-item ${active ? "active" : ""} ${archived ? "archived" : ""} ${draggingSessionId === session.id ? "is-dragging" : ""} ${selectedIds.has(session.id) ? "selected" : ""} ${options?.recent && normalizedProjectPath ? "recent-project-session" : ""}`}
         data-sidebar-session-row={session.id}
-        draggable={!running && !isRemoteSession(session)}
+        draggable={!running}
         onDragStart={(event) => {
-          if (running || isRemoteSession(session)) {
+          if (running) {
             event.preventDefault();
             return;
           }
@@ -2213,9 +2194,6 @@ export function Sidebar({
           ) : null}
           {session.source === "pi-native" ? (
             <span className="thread-item-source" title="Native Pi session">Pi</span>
-          ) : null}
-          {isRemoteSession(session) && !options?.insideRemoteSection ? (
-            <span className="thread-item-source" title={session.remoteHostLabel}>{t("remote:remote")}</span>
           ) : null}
           <WorktreeBadge worktree={session.worktree} sessionId={session.id} />
           <span className="thread-item-title">{deleting ? t("nav.deletingTask", { title }) : title}</span>
@@ -2766,24 +2744,6 @@ export function Sidebar({
                   </div>
                 </section>
               )}
-              {remoteProjectGroups.length > 0 ? (
-                <>
-                  {/* Host-owned groups read as their own section, the same way
-                      the retained project list does, instead of trailing it
-                      unlabelled. */}
-                  <div className="sidebar-list-subheader" data-sidebar-section="remote">
-                    <span className="sidebar-list-label">
-                      {t("nav.remoteProjects", { defaultValue: "Remote" })}
-                    </span>
-                  </div>
-                  <RemoteProjectGroups groups={remoteProjectGroups}
-                    renderSessions={(sessions) => sessions.map(session => renderSessionRow(session, {
-                      temporary: false,
-                      showLastReplyDate: settings?.sidebarSessionTime === true,
-                      insideRemoteSection: true,
-                    }))} />
-                </>
-              ) : null}
             </div>
           </>
         ) : null}

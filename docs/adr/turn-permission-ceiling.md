@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-28
-- Related: [Remote-control security §4.3](../spec/05-security/02-remote-control-security.md#43-remote-permission-ceiling), [LAN WebUI MVP](../spec/01-product/03-lan-webui-mvp.md), [LAN WebUI pairing](lan-webui-code-pairing.md)
+- Related: [ADR 0351](0351-remove-remote-hosts.md) (the remote ceiling it once intersected with is retired), [LAN WebUI MVP](../spec/01-product/03-lan-webui-mvp.md), [LAN WebUI pairing](lan-webui-code-pairing.md)
 
 > [Desktop permission parity](lan-webui-permission-parity.md) updates which
 > ceiling the authenticated LAN edge selects. The durable enforcement path

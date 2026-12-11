@@ -156,16 +156,14 @@ export function registerAgentIpc({
         errorCode: ErrorCodes.TURN_NOT_FOUND,
       });
     }
-    const context = await sidecar.call<{ projectPath?: string; remoteWorkspace?: unknown; supportsVision: boolean }>(
+    const context = await sidecar.call<{ projectPath?: string; supportsVision: boolean }>(
       "agent.steeringContext", { sessionId: req.sessionId, expectedTurnId: req.expectedTurnId },
     );
-    const localProjectPath = context.remoteWorkspace ? undefined : context.projectPath;
+    const localProjectPath = context.projectPath;
     const mcpExpansion = /^\/mcp:\S/.test(req.content)
       ? expandMcpInvocation(
           req.content,
-          await composerCommandService.buildComposerCommands(localProjectPath ?? null, {
-            remote: Boolean(context.remoteWorkspace),
-          }),
+          await composerCommandService.buildComposerCommands(localProjectPath ?? null),
           Boolean(req.attachments?.length),
         )
       : null;
@@ -312,8 +310,7 @@ export function registerAgentIpc({
       ? expandMcpInvocation(
           req.content,
           await composerCommandService.buildComposerCommands(
-            !session.remoteWorkspace && typeof session.projectPath === "string" ? session.projectPath.trim() || null : null,
-            { remote: Boolean(session.remoteWorkspace) },
+            typeof session.projectPath === "string" ? session.projectPath.trim() || null : null,
           ),
           Boolean(req.attachments?.length),
         )
@@ -491,10 +488,10 @@ export function registerAgentIpc({
             ? req.content.slice(1, commandEnd === -1 ? undefined : commandEnd)
             : "";
           const commands = await composerCommandService.buildComposerCommands(
-            session.remoteWorkspace ? null : launch.projectPath ?? root,
+            launch.projectPath ?? root,
             // The run's own definition wins over the session mode: a staged run
             // keeps offering the skills of the mode it is executing.
-            { remote: Boolean(session.remoteWorkspace), mode: modeDefinition?.id ?? promptMode },
+            { mode: modeDefinition?.id ?? promptMode },
           );
           const command = commands.find((item) => item.name === commandName);
           const activeSkills = new Map(

@@ -938,7 +938,6 @@ function registerIpc() {
     publishComputerGrant,
     getSidecar,
     getAgentHostBridge: () => mainState.agentHostBridge,
-    getBackendRouter: () => startupState.backendRouter,
     getNotificationViewingSessionId: () => mainState.notificationViewingSessionId,
     setNotificationViewingSessionId: (sessionId: string | null) => {
       mainState.notificationViewingSessionId = sessionId;

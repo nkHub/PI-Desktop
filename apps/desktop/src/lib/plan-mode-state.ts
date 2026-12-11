@@ -4,7 +4,7 @@ import type {
   PlanningStateEvent,
   SessionSummary,
 } from "@pi-desktop/shared";
-import { isRemoteSession, sessionAllows } from "./remote-session-safety";
+import { sessionAllows } from "./session-safety";
 
 /** Fail closed when no effective session permission is available. */
 export const PLAN_APPROVAL_DEFAULT_MODE: GlobalPermissionMode = "ask";
@@ -41,7 +41,7 @@ export function pendingRevisionPlan(
   pending: PlanProposal | undefined,
 ): PlanProposal | undefined {
   if (session?.mode !== "plan" || session.source === "pi-native" ||
-      isRemoteSession(session) || !sessionAllows(session, "canPrompt")) return;
+      !sessionAllows(session, "canPrompt")) return;
   if (checkpoint?.status !== "pending" || checkpoint.kind === "goal" ||
       checkpoint.sessionId !== session.id) return;
   return pending?.status === "pending" && pending.id === checkpoint.id ? checkpoint : undefined;

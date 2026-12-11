@@ -200,7 +200,6 @@ export const IPC = {
     projectMemoryGet: "pi-desktop/project/memory/get",
     projectMemorySave: "pi-desktop/project/memory/save",
     projectGroupList: "pi-desktop/project-group/list",
-    projectGroupCreateRemote: "pi-desktop/project-group/createRemote",
     projectGroupCreate: "pi-desktop/project-group/create",
     projectGroupRename: "pi-desktop/project-group/rename",
     projectGroupUpdate: "pi-desktop/project-group/update",
@@ -248,33 +247,6 @@ export const IPC = {
     modesBundleSettings: "pi-desktop/modes/bundle/settings",
     modesSkills: "pi-desktop/modes/skills",
     modesSkillsOpen: "pi-desktop/modes/skills/open",
-    /**
-     * List every paired remote `pi-host` this desktop knows, redacted so no
-     * device token reaches the renderer. See ADR 0286 (R2b pairing UX).
-     */
-    remoteHostList: "pi-desktop/remoteHost/list",
-    /**
-     * Pair with a `pi-host` at `url` using a single-use `pairingToken`, mint
-     * a device token, persist it encrypted, and open the live connection.
-     */
-    remoteHostPair: "pi-desktop/remoteHost/pair",
-    /** Close the live connection for `hostKey` and drop its persisted record. */
-    remoteHostRemove: "pi-desktop/remoteHost/remove",
-    /**
-     * Install and pair a `pi-host` on a machine the user reaches over SSH:
-     * upload the bootstrap script, download and verify the published bundle
-     * there, start the host, forward its loopback port, and exchange the
-     * pairing token (spec §5.2). Uses the user's own SSH keys; no credential
-     * crosses this channel.
-     */
-    remoteHostBootstrap: "pi-desktop/remoteHost/bootstrap",
-    remoteHostReconnect: "pi-desktop/remoteHost/reconnect",
-    remoteHostProjects: "pi-desktop/remoteHost/projects",
-    remoteHostBrowseProjects: "pi-desktop/remoteHost/browseProjects",
-    remoteHostRegisterProject: "pi-desktop/remoteHost/registerProject",
-    remoteHostSessions: "pi-desktop/remoteHost/sessions",
-    remoteHostCreateSession: "pi-desktop/remoteHost/createSession",
-    remoteHostSyncProviders: "pi-desktop/remoteHost/syncProviders",
     providersList: "pi-desktop/providers/list",
     providersReorder: "pi-desktop/providers/reorder",
     providersCreate: "pi-desktop/providers/create",
@@ -529,7 +501,6 @@ export const IPC = {
     traySessionActivated: "pi-desktop/tray/event/sessionActivated",
     notificationChanged: "pi-desktop/notification/event/changed",
     sessionsChanged: "pi-desktop/session/event/changed",
-    remoteInteractions: "pi-desktop/remote/event/interactions",
     notificationActivated: "pi-desktop/notification/event/activated",
     notificationSound: "pi-desktop/notification/event/sound",
     plansChanged: "pi-desktop/plans/event/changed",

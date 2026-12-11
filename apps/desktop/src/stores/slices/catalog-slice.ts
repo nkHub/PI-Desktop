@@ -6,7 +6,6 @@ import type {
   SessionSummary,
 } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
-import { isRemoteSession, safeSessionSummary } from "../../lib/remote-session-safety";
 import { latestSessionOutcomes } from "../../lib/sidebar-session-status";
 import type { AppState } from "../app-state";
 import { providerModelRetryDelayMs, type CatalogRuntime } from "../runtime/catalog-runtime";
@@ -67,10 +66,10 @@ export function createCatalogSlice({
       ]);
       if (generation !== catalogRuntime.providerGeneration()) return;
       set((state) => {
-        const next = sessions.sessions.map(safeSessionSummary);
+        const next = [...sessions.sessions];
         const active = state.sessions.find(session => session.id === state.activeSessionId);
-        if (active && isRemoteSession(active) && !next.some(session => session.id === active.id)) {
-          next.push(safeSessionSummary(active));
+        if (active && !next.some(session => session.id === active.id)) {
+          next.push(active);
         }
         return {
           providers: providers.providers,

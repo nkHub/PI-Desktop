@@ -42,8 +42,6 @@ export type ComposerIpcDependencies = {
 };
 
 export type ComposerCommandOptions = {
-  /** The session runs on a remote host, so local-only builtin skills are left out. */
-  remote?: boolean;
   /**
    * Session mode whose private skills belong in the menu. Absent leaves the
    * list exactly as before: builtin, plugin and global user skills only.
@@ -89,12 +87,10 @@ export function createComposerCommandService({
   };
   const loadComposerSkillCommands = async (
     root: string | null,
-    remote: boolean,
     mode: string | undefined,
   ): Promise<ComposerCommand[]> => {
     const builtins = builtinSkills({
       workspacePath: root,
-      remote,
       pluginPaths: plugins.listLoaded().map((loaded) => loaded.path),
       disabledIds: await disabledBuiltinSkills(),
     });
@@ -164,7 +160,6 @@ export function createComposerCommandService({
     }));
     const skillCommands = await loadComposerSkillCommands(
       root,
-      options.remote === true,
       options.mode,
     ).catch(() => []);
     const statuses = userMcp?.listStatuses(root) ?? [];

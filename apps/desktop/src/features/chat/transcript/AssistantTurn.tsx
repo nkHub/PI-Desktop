@@ -12,7 +12,7 @@ import {
   type AssistantTurnEntry,
   type TranscriptEntry,
 } from "../../../lib/assistant-turns";
-import { sessionAllows } from "../../../lib/remote-session-safety";
+import { sessionAllows } from "../../../lib/session-safety";
 import { useSlotSessionId } from "../../../plugins/renderer-slots/use-slots";
 import { useAppStore } from "../../../stores/app-store";
 import { IconBranch, IconReview } from "../../../components/icons";
@@ -227,7 +227,7 @@ export const AssistantTurn = memo(function AssistantTurn({
   const forkAssistantMessage = useAppStore((s) => s.forkAssistantMessage);
   const paneSessionId = useSlotSessionId();
   const session = useAppStore((s) => s.sessions.find((item) => item.id === paneSessionId));
-  const canEditMessages = sessionAllows(session ?? (paneSessionId.startsWith("remote:") ? { id: paneSessionId } : undefined), "canEditMessages");
+  const canEditMessages = sessionAllows(session, "canEditMessages");
   const summary = getAssistantTurnSummary(entry);
   const { actionMessage, metaMessage, latestUsageMessage, usage, responseDurationMs, responseOutputTokens } = summary;
   const modelSource = metaMessage?.modelId ? metaMessage : latestUsageMessage;

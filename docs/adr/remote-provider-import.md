@@ -1,6 +1,6 @@
 # ADR: Explicit provider import into a running remote Host
 
-- Status: Accepted for the experimental SSH MVP
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 - Refines: ADR 0292, ADR 0293; remote architecture §5.2 and security §3.5
 
 ## Context

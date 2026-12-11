@@ -140,7 +140,7 @@ export function createLanWorkspace(deps: LanWorkspaceDeps) {
 
   async function groups(): Promise<ProjectGroupRecord[]> {
     const result = await host().call<{ groups?: ProjectGroupRecord[] }>("project.groups.list");
-    return (result.groups ?? []).filter((group) => !group.remote);
+    return result.groups ?? [];
   }
 
   function projectView(group: ProjectGroupRecord, meta: LanMeta): LanProject {

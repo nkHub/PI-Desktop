@@ -36,10 +36,9 @@ import {
 } from "../../lib/sidebar-preferences";
 import { api } from "../../lib/api";
 import { dropAskDraft } from "../../lib/pending-asks";
-import { isRemoteSession, safeSessionSummary, sessionAllows } from "../../lib/remote-session-safety";
+import { sessionAllows } from "../../lib/session-safety";
 import { isAutomationSession } from "../../lib/session-origin";
 import { createRefreshCoordinator } from "../../lib/refresh-coordinator";
-import { openRemoteProjectSession, remoteProjectForSession } from "../../lib/remote-project-session";
 import {
   applyOptimisticSessionConfiguration,
 } from "../../lib/session-thinking";
@@ -194,11 +193,11 @@ export function createSessionSlice({
   const refreshSessionList = createRefreshCoordinator(async () => {
     const result = await api.listSessions();
     set((state) => {
-      const next = result.sessions.map(safeSessionSummary);
+      const next = [...result.sessions];
       const active = state.sessions.find((session) => session.id === state.activeSessionId);
       // A disconnected host may temporarily disappear from inventory; keep the
       // active identity fail-closed until an authoritative detail/list replaces it.
-      if (active && isRemoteSession(active) && !next.some((session) => session.id === active.id)) next.push(safeSessionSummary(active));
+      if (active && !next.some((session) => session.id === active.id)) next.push(active);
       return { sessions: decorateSessions(next, state.sessionMeta) };
     });
     return result;
@@ -310,8 +309,7 @@ export function createSessionSlice({
      * overwrite a newer result.
      *
      * Only this desktop's own sessions have that read. `native-pi:` sessions
-     * are read-mostly imports and remote sessions are driven over RACP-WS, so
-     * both keep their own transports.
+     * are read-mostly imports and keep their own transport.
      */
     restorePendingInteractive: async (sessionId) => {
       if (!sessionId || sessionId.startsWith("native-pi:")) return;
@@ -319,7 +317,7 @@ export function createSessionSlice({
         (candidate) => candidate.id === sessionId,
       );
       if (!session) return;
-      if (session.source === "pi-native" || session.source === "remote") return;
+      if (session.source === "pi-native") return;
 
       const generation =
         (pendingInteractiveRestoreGenerations.get(sessionId) ?? 0) + 1;
@@ -468,7 +466,6 @@ export function createSessionSlice({
       };
 
       const alignWorkspace = async (session?: SessionSummary | null) => {
-        if (isRemoteSession(session)) return runtime.navigationIntentIsCurrent(intent);
         const projectPath = session?.projectPath;
         if (projectPath) {
           if (
@@ -621,12 +618,6 @@ export function createSessionSlice({
           : liveMessages ?? [];
         const committedMessages = supersedingTranscript ?? selectedMessages;
         if (detail.session) {
-          if (isRemoteSession(detail.session)) {
-          const { messages: _messages, ...summary } = detail.session;
-          set((state) => ({ sessions: decorateSessions([
-            safeSessionSummary(summary), ...state.sessions.filter((session) => session.id !== id),
-          ], state.sessionMeta) }));
-          }
           if (!transcriptMovedWhileReading) {
             runtime.cacheSessionTranscript(id, selectedMessages, historyWindow);
           }
@@ -711,20 +702,10 @@ export function createSessionSlice({
     },
 
     newSession: async (options) => {
-      const activeSession = get().sessions.find((session) => session.id === get().activeSessionId);
-      const remoteProject = options?.remoteProject ?? (
-        options && "projectPath" in options ? undefined
-          : remoteProjectForSession(activeSession)
-      );
-      if (remoteProject) return openRemoteProjectSession({ get, set, runtime }, remoteProject);
-      if (!(options && "projectPath" in options) && isRemoteSession(activeSession ?? (
-        get().activeSessionId?.startsWith("remote:") ? { id: get().activeSessionId! } : undefined
-      ))) throw new Error(i18n.t("remote:REMOTE_PROJECT_REQUIRED"));
       // A global New Task (sidebar, titlebar, Cmd/Ctrl+N, palette, search)
       // starts a temporary conversation; only an explicit `projectPath` (a
       // project row's +, the home project picker, the project index, or a
-      // worktree) attaches it to a project (issue #2455). An active remote
-      // project is the exception above: it has no temporary group.
+      // worktree) attaches it to a project (issue #2455).
       const requestedProjectPath =
         options && "projectPath" in options
           ? options.projectPath ?? null

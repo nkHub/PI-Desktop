@@ -1,6 +1,6 @@
 # ADR 0285: `RACP-WS` transport in `packages/racp`
 
-- Status: Accepted for implementation
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 - Date: 2026-09-18
 - Related: D373, D374, D375, D447, D448, ADR 0205, ADR 0284
 

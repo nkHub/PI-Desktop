@@ -9,7 +9,7 @@ import type {
 } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
 import { pendingRevisionPlan } from "../../lib/plan-mode-state";
-import { isRemoteSession, sessionAllows } from "../../lib/remote-session-safety";
+import { sessionAllows } from "../../lib/session-safety";
 import {
   enqueueQueuedPrompt,
   isPendingQueuedPrompt,
@@ -163,7 +163,7 @@ export function createQueueSlice({
     enqueuePrompt: async (content, draft, requestedSessionId) => {
       const sessionId = requestedSessionId ?? get().activeSessionId;
       if (!sessionId) return false;
-      if (isRemoteSession(get().sessions.find((session) => session.id === sessionId)) || sessionId.startsWith("remote:")) return false;
+      if (sessionId.startsWith("remote:")) return false;
       const startGoal = get().sessions.find((session) => session.id === sessionId)?.mode === "goal";
       const selection = runtime.sessionModeSelections.get(sessionId) ?? 0;
       const queuedDraft: ComposerDraftSnapshot = draft
@@ -411,10 +411,9 @@ export function createQueueSlice({
 
     sendPrompt: async (content, draft, requestedSessionId, onAccepted) => {
       let sessionId = requestedSessionId ?? get().activeSessionId;
-      const target = get().sessions.find((session) => session.id === sessionId) ?? (sessionId ? { id: sessionId } : undefined);
+      const target = get().sessions.find((session) => session.id === sessionId);
       if (!sessionAllows(target, "canPrompt")) return false;
       if (draft?.fileReferences.length && !sessionAllows(target, "canAttach")) return false;
-      if (isRemoteSession(target) && sessionId && get().runningSessions[sessionId]) return false;
       const submissionKey = sessionId ? `session:${sessionId}` : "draft";
       if (pendingSubmissions.has(submissionKey)) return false;
       pendingSubmissions.add(submissionKey);
@@ -527,14 +526,14 @@ export function createQueueSlice({
             content,
             startGoal,
             messageId: optimisticMessage.id,
-            viewingSessionId: isRemoteSession(current) ? null : viewingSessionIdForPrompt(get(), sessionId),
+            viewingSessionId: viewingSessionIdForPrompt(get(), sessionId),
             attachments: draft ? promptAttachmentsFromDraft(draft.fileReferences) : [],
           });
           const submitted = runtime.submittedComposerDrafts.get(startedIn);
           if (submitted?.abortResolution && (await submitted.abortResolution)) {
             return false;
           }
-          if (current?.source !== "pi-native" && current?.source !== "remote") {
+          if (current?.source !== "pi-native") {
             get().rememberModel(current ?? {});
           }
           if (startGoal) resetAcceptedGoalInput(startedIn, selection);

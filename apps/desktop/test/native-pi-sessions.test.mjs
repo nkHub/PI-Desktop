@@ -11,7 +11,7 @@ const events = await read("../src/stores/slices/events-slice.ts");
 const sidecarDispatch = await read("../../../packages/agent-runtime/src/sidecar.ts");
 
 test("native model readiness uses capability instead of Desktop secrets", () => {
-  assert.match(composer, /const modelReady\s*=\s*remoteSession\s*\?\s*promptAllowed\s*:\s*nativeSession\s*\?\s*activeSessionSummary\.capabilities\?\.canPrompt === true\s*:/);
+  assert.match(composer, /const modelReady\s*=\s*nativeSession\s*\?\s*activeSessionSummary\.capabilities\?\.canPrompt === true\s*:/);
 });
 
 test("native abort bypasses smart-stop rewrite and refreshes source detail", () => {
@@ -159,11 +159,11 @@ test("native prompt only dispatches sidecar and cannot create a host queue entry
 });
 
 
-test("native model readiness never depends on a Desktop provider but read-only fails closed", () => {
+test("native model readiness never depends on a Desktop provider", () => {
   const expression = composer.match(/const modelReady = ([\s\S]*?);/)[1];
-  const evaluateReady = new Function("isImageOnlyChatModel", "imageGenerationCandidates", "settings", "nativeSession", "activeSessionSummary", "provider", "modelId", "remoteSession", "promptAllowed", "selectedModelInfo", `return ${expression}`);
-  const ready = (nativeSession, activeSessionSummary, provider, modelId, settings, remoteSession = false, promptAllowed = false, selectedModelInfo = undefined) =>
-    evaluateReady(isImageOnlyChatModel, imageGenerationBindings(settings?.imageGenerationModels, settings?.imageGeneration), settings, nativeSession, activeSessionSummary, provider, modelId, remoteSession, promptAllowed, selectedModelInfo);
+  const evaluateReady = new Function("isImageOnlyChatModel", "imageGenerationCandidates", "settings", "nativeSession", "activeSessionSummary", "provider", "modelId", "selectedModelInfo", `return ${expression}`);
+  const ready = (nativeSession, activeSessionSummary, provider, modelId, settings, selectedModelInfo = undefined) =>
+    evaluateReady(isImageOnlyChatModel, imageGenerationBindings(settings?.imageGenerationModels, settings?.imageGeneration), settings, nativeSession, activeSessionSummary, provider, modelId, selectedModelInfo);
   assert.equal(ready(true, { capabilities: { canPrompt: true } }, undefined, undefined), true);
   assert.equal(ready(true, { capabilities: { canPrompt: false } }, { enabled: true, hasSecret: true }, "model"), false);
   assert.equal(ready(true, {}, undefined, undefined), false);
@@ -187,15 +187,10 @@ test("native model readiness never depends on a Desktop provider but read-only f
   // row publishes image-only output is unready, exactly as session launch
   // would reject it; a dual-capability row stays ready.
   const visionSettings = { imageGeneration: { providerId: "chat", modelId: "vision-image" } };
-  assert.equal(ready(false, {}, { ...imageProvider, id: "chat" }, "vision-image", visionSettings, false, false,
+  assert.equal(ready(false, {}, { ...imageProvider, id: "chat" }, "vision-image", visionSettings,
     { modelId: "vision-image", modalities: { input: ["text"], output: ["image"] } }), false);
-  assert.equal(ready(false, {}, { ...imageProvider, id: "chat" }, "vision-image", visionSettings, false, false,
+  assert.equal(ready(false, {}, { ...imageProvider, id: "chat" }, "vision-image", visionSettings,
     { modelId: "vision-image", modalities: { output: ["text", "image"] } }), true);
-
-  // A remote session reads its own prompt capability and never a local provider.
-  assert.equal(ready(false, {}, { enabled: true, hasSecret: true }, "model", undefined, true, true), true);
-  assert.equal(ready(false, {}, { enabled: true, hasSecret: true }, "model", undefined, true, false), false);
-  assert.equal(ready(true, { capabilities: { canPrompt: true } }, undefined, undefined, undefined, true, false), false);
 });
 
 
@@ -245,8 +240,7 @@ function forkHarness({ host, sidecar, activeTurns = new Map() }) {
     "../importers": { convertSession() {}, scanAllSources() {}, scanModelConfigs() {} },
     "../services/session-collaboration": { readSessionCollaboration() {} },
     "../services/session-search": { localNativeProjectPaths, searchSessionsAcrossSources },
-    "../bootstrap/remote-hosts.js": { getActiveRemoteHostsBoot: () => null },
-  });
+    });
   registerSessionIpc({
     registrar: { handle: (channel, handler) => handlers.set(channel, handler) },
     getHost: () => host(hostCalls),

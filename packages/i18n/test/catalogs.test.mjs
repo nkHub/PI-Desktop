@@ -121,7 +121,6 @@ test("settings rail labels stay concise and parallel across locales", () => {
     "subagents",
     "projects",
     "system",
-    "remoteHosts",
     "info",
   ].map((key) => `settings.nav.${key}`);
 
@@ -139,7 +138,6 @@ test("settings rail labels stay concise and parallel across locales", () => {
       "Subagents",
       "Projects",
       "System",
-      "Remote hosts",
       "Info",
     ],
   );
@@ -157,7 +155,6 @@ test("settings rail labels stay concise and parallel across locales", () => {
       "子智能体",
       "项目",
       "系统",
-      "远程主机",
       "信息",
     ],
   );

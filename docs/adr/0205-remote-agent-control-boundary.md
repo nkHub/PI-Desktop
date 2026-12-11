@@ -1,6 +1,6 @@
 # ADR 0205: Remote Agent Control Uses a Dedicated Host Boundary
 
-- Status: Accepted for implementation (post-MVP); amended by D374 and D375
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 - Date: 2026-09-09
 - Related: ADR 0004, ADR 0011, ADR 0165, ADR 0203, ADR 0310, D373, D374, D375,
   D385

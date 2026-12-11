@@ -1,6 +1,5 @@
 import type { SessionDetail } from "@pi-desktop/shared";
 import type { SessionHistoryReadOptions } from "../../lib/api";
-import { isRemoteSession } from "../../lib/remote-session-safety";
 import {
   EMPTY_TRANSCRIPT,
   extendTranscriptView,
@@ -189,7 +188,7 @@ export function createTranscriptReadingRuntime({ get, set }: StoreAccess, read: 
     },
     loadTranscriptPage: async (sessionId, direction) => {
       const view = currentView(sessionId);
-      const remote = isRemoteSession({ id: sessionId });
+      const remote = sessionId.startsWith("remote:");
       // Remote history exposes older-item cursors only; never synthesize a
       // forward cursor by applying local physical-offset arithmetic.
       if (remote && direction === "after") return;

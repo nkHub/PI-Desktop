@@ -12,7 +12,7 @@ import type { UiMessage } from "@pi-desktop/shared";
 import { splitComposerDirectoryPrompt, splitInlineContent } from "@pi-desktop/shared";
 import { DirectoryReferenceCard } from "../DirectoryReferenceCard";
 import { useOpenChatFileRef } from "../../../hooks/use-preview-target";
-import { sessionAllows } from "../../../lib/remote-session-safety";
+import { sessionAllows } from "../../../lib/session-safety";
 import { useSlotSessionId } from "../../../plugins/renderer-slots/use-slots";
 import { useAppStore } from "../../../stores/app-store";
 import { Markdown } from "../../../components/Markdown";
@@ -102,7 +102,7 @@ export const MessageRow = memo(function MessageRow({
   const deleteMessage = useAppStore((s) => s.deleteMessage);
   const paneSessionId = useSlotSessionId();
   const session = useAppStore((s) => s.sessions.find((item) => item.id === paneSessionId));
-  const canEditMessages = sessionAllows(session ?? (paneSessionId.startsWith("remote:") ? { id: paneSessionId } : undefined), "canEditMessages");
+  const canEditMessages = sessionAllows(session, "canEditMessages");
   const isUser = message.role === "user";
   const isSessionMessage = Boolean(message.sessionMessage);
   const editableUserMessage = isUser && !isSessionMessage && canEditMessages;
@@ -131,7 +131,7 @@ export const MessageRow = memo(function MessageRow({
     () => isUser ? splitComposerDirectoryPrompt(displayed) : { text: displayed, paths: [] },
     [isUser, displayed],
   );
-  const folderSessionId = sessionAllows(session ?? { id: paneSessionId }, "canUseLocalTools")
+  const folderSessionId = sessionAllows(session, "canUseLocalTools")
     ? paneSessionId : undefined;
   const hasAnswer = Boolean((message.content || "").trim());
   const revisionCount = message.revisionCount ?? 0;

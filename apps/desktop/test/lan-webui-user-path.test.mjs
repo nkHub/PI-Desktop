@@ -28,7 +28,7 @@ async function setup(t, { wrapHandler = (workspace) => workspace, now } = {}) {
 test("pair, browse all local projects, create, chat and organize from a phone", async (t) => {
   const { phone, calls, turns, activeTurns, meta, server } = await setup(t);
 
-  // No project choices are required; the SSH-backed group stays hidden.
+  // Every local project group is visible to the phone.
   const projects = await phone.request("GET", "/v1/projects?q=");
   assert.deepEqual(projects.body.items.map((p) => p.id), ["g-a", "g-b"]);
 
@@ -43,7 +43,7 @@ test("pair, browse all local projects, create, chat and organize from a phone", 
   assert.deepEqual(chat.body.messages.items.map((m) => [m.role, m.text]), [["user", "hello"], ["assistant", "hi there"], ["tool", "Bash"]]);
   assert.equal(JSON.stringify(chat.body).includes("/secret/path"), false);
   assert.equal((await phone.request("GET", "/v1/sessions/s-b1")).body.waiting, "approval");
-  assert.equal((await phone.request("POST", "/v1/sessions", { projectId: "g-r" })).status, 404);
+  assert.equal((await phone.request("POST", "/v1/sessions", { projectId: "nope" })).status, 404);
 
   // New session in the explicit project; a double tap with the same key creates one.
   const key = "create-key-123";
@@ -121,10 +121,10 @@ test("only a turn the WebUI admitted re-reads Desktop's open conversation when i
   assert.equal(rereads(), admitted + 2);
 });
 
-test("remote projects, unregistered sessions and transport guards stay restricted", async (t) => {
+test("unregistered sessions and transport guards stay restricted", async (t) => {
   const { phone, origin, server } = await setup(t);
 
-  for (const path of ["/v1/sessions?projectId=g-r", "/v1/sessions/s-ssh", "/v1/sessions/s-ungrouped"]) {
+  for (const path of ["/v1/sessions/s-ungrouped", "/v1/sessions/unknown", "/v1/sessions?projectId=nope"]) {
     assert.equal((await phone.request("GET", path)).status, 404, path);
   }
   assert.equal((await phone.request("GET", "/v1/sessions/s-b1")).status, 200);
@@ -257,7 +257,7 @@ test("the recent list spans every visible scope, lifts running work and names ea
 
   const recent = await phone.request("GET", "/v1/sessions?q=");
   assert.equal(recent.status, 200);
-  // Running first, then most recent; SSH and unregistered sessions stay hidden.
+  // Running first, then most recent; unregistered sessions stay hidden.
   assert.deepEqual(recent.body.items.map((s) => s.id), ["s-plan", "s-tmp", "s-b1", "s-a1"]);
   assert.deepEqual(
     Object.fromEntries(recent.body.items.map((s) => [s.id, s.projectLabel])),
@@ -298,7 +298,7 @@ test("a paired browser can switch only to configured chat models in an idle loca
   assert.equal((await phone.request("POST", `${path}/model`, { ...choose, mode: "plan" })).body.code, "INVALID_ARGUMENT");
   assert.equal((await phone.request("POST", `${path}/model`, { ...choose, modelId: "unconfigured-chat" })).body.code, "MODEL_UNAVAILABLE");
   assert.equal((await phone.request("POST", "/v1/sessions/s-plan/model", choose)).body.code, "READ_ONLY");
-  assert.equal((await phone.request("POST", "/v1/sessions/s-ssh/model", choose)).status, 404);
+  assert.equal((await phone.request("POST", "/v1/sessions/s-ungrouped/model", choose)).status, 404);
   activeTurns.set("s-a1", "active-turn");
   assert.equal((await phone.request("POST", `${path}/model`, choose)).body.code, "MODEL_BUSY");
   activeTurns.delete("s-a1");

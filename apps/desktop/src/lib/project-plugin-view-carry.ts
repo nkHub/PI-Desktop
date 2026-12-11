@@ -1,10 +1,9 @@
 import type { PluginViewMeta, SessionSummary } from "@pi-desktop/shared";
-import { isRemoteSession } from "./remote-session-safety.ts";
 import { normalizeProjectPath } from "./sidebar-session-groups.ts";
 import { pluginWorkPanelTab, type WorkPanelContext } from "./work-panel-tabs.ts";
 
 function localProject(session: SessionSummary | undefined): string | null {
-  return !session || isRemoteSession(session) ? null : normalizeProjectPath(session.projectPath);
+  return session ? normalizeProjectPath(session.projectPath) : null;
 }
 
 /**

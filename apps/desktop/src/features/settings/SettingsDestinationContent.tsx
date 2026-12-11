@@ -8,7 +8,6 @@ import { ProjectsPage } from "../../pages/ProjectsPage";
 import { AgentSkillsPage } from "../../components/settings/AgentSkillsPage";
 import { AgentMcpPage } from "../../components/settings/AgentMcpPage";
 import { AgentSubagentsPage } from "../../components/settings/AgentSubagentsPage";
-import { RemoteHostsPage } from "../../components/settings/RemoteHostsPage";
 import { AgentInstructionsSection } from "./agent-sections";
 import { AboutSettings } from "./pages/AboutSettings";
 import { AgentBehaviorSettings } from "./pages/AgentBehaviorSettings";
@@ -119,7 +118,6 @@ export function SettingsDestinationContent({
       {tab === "projects" && <ProjectsPage />}
 
 
-      {tab === "remoteHosts" && !tabHidden && <RemoteHostsPage />}
 
       {tab === "about" && (
         <AboutSettings settings={settings ?? null} saveSettings={saveSettings} />

@@ -20,7 +20,6 @@ import {
   IconBot,
   IconChat,
   IconFileText,
-  IconGlobe,
   IconInfo,
   IconKeyboard,
   IconMonitor,
@@ -32,7 +31,7 @@ import {
   IconMic,
   IconWorkflow,
 } from "../../components/icons";
-import { Badge, cx } from "../../components/ui";
+import { cx } from "../../components/ui";
 import { PluginScenicThemesDestination } from "../../components/settings/PluginScenicThemesDestination";
 import { SettingsDestinationContent, type SettingsTab } from "./SettingsDestinationContent";
 import { useSettingsPersistence } from "./useSettingsPersistence";
@@ -44,7 +43,6 @@ type NavItem = {
   subtitleKey?: string;
   icon: ReactNode;
   group: SettingsNavGroupId;
-  experimentalBadgeKey?: string;
   /** i18n keys of the rows inside the tab; search matches their translations. */
   keywordKeys: string[];
 };
@@ -117,8 +115,7 @@ export function SettingsPage() {
   }, [activeExtension, extensions, setSettingsTab]);
 
   // A hidden destination must not keep rendering: leave the page the rail no
-  // longer offers (for example Cloud sync or Remote Hosts after developer mode
-  // is switched off) and fall back to the default destination.
+  // longer offers and fall back to the default destination.
   useEffect(() => {
     if (!settings || !tabHidden) return;
     setSettingsTab(DEFAULT_SETTINGS_TAB);
@@ -189,7 +186,6 @@ export function SettingsPage() {
       modes: <IconWorkflow size={14} />,
       projects: <IconArchive size={14} />,
       system: <IconMonitor size={14} />,
-      remoteHosts: <IconGlobe size={14} />,
       about: <IconInfo size={14} />,
     };
     return navEntries.map((entry) => ({
@@ -199,7 +195,6 @@ export function SettingsPage() {
       subtitleKey: entry.subtitleKey,
       icon: iconFor[entry.id],
       group: entry.group,
-      experimentalBadgeKey: entry.experimentalBadgeKey,
       keywordKeys: entry.keywordKeys,
     }));
   }, [navEntries]);
@@ -272,11 +267,6 @@ export function SettingsPage() {
                   >
                     <span className="settings-nav-icon">{item.icon}</span>
                     <span className="settings-nav-label">{t(item.labelKey)}</span>
-                    {item.experimentalBadgeKey ? (
-                      <Badge tone="warning" className="settings-nav-experimental">
-                        {t(item.experimentalBadgeKey)}
-                      </Badge>
-                    ) : null}
                   </button>
                 ))}
               </div>
@@ -328,9 +318,6 @@ export function SettingsPage() {
             <div className="settings-page-heading">
               <h1 className="settings-section-title">
                 <span>{activeExtension?.label ?? t(activeTitleKey)}</span>
-                {!activeExtension && activeNavItem?.experimentalBadgeKey ? (
-                  <Badge tone="warning">{t(activeNavItem.experimentalBadgeKey)}</Badge>
-                ) : null}
               </h1>
               {!activeExtension && activeNavItem?.subtitleKey ? (
                 <p className="settings-page-subtitle">{t(activeNavItem.subtitleKey)}</p>

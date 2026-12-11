@@ -1,5 +1,5 @@
 import type { SessionCapabilities } from "@pi-desktop/shared";
-import { sessionAllows } from "../lib/remote-session-safety";
+import { sessionAllows } from "../lib/session-safety";
 import { useSlotSessionId } from "../plugins/renderer-slots/use-slots";
 import { useAppStore } from "../stores/app-store";
 
@@ -9,8 +9,7 @@ export function useChatSessionCapability(capability: keyof SessionCapabilities):
   return useAppStore((state) => {
     const id = paneSessionId || state.activeSessionId;
     return sessionAllows(
-      state.sessions.find((session) => session.id === id) ??
-        (id?.startsWith("remote:") ? { id } : undefined),
+      state.sessions.find((session) => session.id === id),
       capability,
     );
   });
@@ -21,8 +20,6 @@ export function useChatNativeFilesAllowed(): boolean {
   const paneSessionId = useSlotSessionId();
   return useAppStore((state) => {
     const id = paneSessionId || state.activeSessionId;
-    const session = state.sessions.find((item) => item.id === id);
-    return sessionAllows(session ?? (id?.startsWith("remote:") ? { id } : undefined), "canUseLocalTools")
-      && !session?.remoteWorkspace && (id ? true : !state.workspace?.remote);
+    return sessionAllows(state.sessions.find((item) => item.id === id), "canUseLocalTools");
   });
 }

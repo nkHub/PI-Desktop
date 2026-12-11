@@ -37,7 +37,6 @@ export function createInitialState(): AppStateData {
     ),
     openProjectPaths: initialSidebarPreferences.openProjectPaths,
     createProjectDialogOpen: false,
-    createProjectDialogRemoteHostKey: undefined,
     activeProjectPath: undefined,
     projectMeta: initialSidebarPreferences.projectMeta,
     projectCollapsed: Object.fromEntries(
@@ -54,7 +53,6 @@ export function createInitialState(): AppStateData {
     workPanelWidth: initialWorkPanelWidth,
     workPanelYieldedWidth: null,
     workPanelFileRequest: null,
-    remoteFileRequest: null,
     projectSort: initialSidebarPreferences.projectSort,
     messages: [],
     retainedSessionIds: [],

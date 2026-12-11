@@ -56,7 +56,7 @@ test("the tenth Recent and Projects root carries its complete creator family out
 test("the live opt-in and each row's own project determine eligibility", () => {
   const sessions = [session("local", "/Repo/pkg"), session("elsewhere", "/Repo-other"), session("temp", " "),
     session("archived"), session("pinned"), session("import", "/repo", { source: "pi-native" }),
-    session("native-pi:n"), session("remote:r"), session("host", "/repo", { source: "remote" })];
+    session("native-pi:n")];
   const meta = { pinned: { pinned: true }, archived: { archived: true } };
   const eligible = (...plugins) => [...eligibleCollaborationSessionIds(plugins, [sessions], meta)];
   assert.deepEqual(eligible({ enabled: true, id: "pi.session-orchestrator", status: "ready" }), []);

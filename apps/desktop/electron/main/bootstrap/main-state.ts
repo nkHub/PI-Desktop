@@ -24,7 +24,6 @@ import type { ResolvedStartupAnimation } from "../startup-animation";
 import type { AgentSidecar } from "../agent-sidecar";
 import type { AgentHostBridge } from "../agent-host-bridge";
 import type { McpControlController, McpControlServer } from "../mcp-control";
-import type { BackendRouter } from "../remote/backend-router";
 
 export type MenuRendererReadyGate = {
   window: BrowserWindow;
@@ -71,7 +70,6 @@ export class MainProcessState {
   mcpControl: McpControlServer | null = null;
   agentHostBridge: AgentHostBridge | null = null;
   desktopControl: McpControlController | null = null;
-  backendRouter: BackendRouter | null = null;
 
   quitting = false;
   shutdownComplete = false;
@@ -398,12 +396,6 @@ export class MainProcessState {
       },
       set agentHostBridge(value) {
         self.agentHostBridge = value;
-      },
-      get backendRouter() {
-        return self.backendRouter;
-      },
-      set backendRouter(value) {
-        self.backendRouter = value;
       },
       get desktopControl() {
         return self.desktopControl;

@@ -62,7 +62,7 @@ test("disk metadata and project line ranges remain distinct in a mixed prompt", 
   }
 });
 
-test("selection records reject forged paths, another project, remote context, and redirected files", async t => {
+test("selection records reject forged paths, another project, a missing project, and redirected files", async t => {
   const { data, project, other, path, root } = await fixture(t);
   const [reference] = await referenceComposerFiles(data, "source", project, [path]);
   const resolve = (projectPath, source = path, id = reference.localReference) => resolveComposerFileReference(data, projectPath, source, id);
@@ -160,7 +160,7 @@ test("native selection IPC binds sender and session before registering and dispa
   visit(tree);
   assert.ok(callback);
   const code = ts.transpileModule(`(${callback.getText(tree)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const sessions = { source: { projectPath: project }, remote: { projectPath: project, remoteWorkspace: { id: "remote" } } };
+  const sessions = { source: { projectPath: project }, noProject: {} };
   const host = { call: async (_method, input) => ({ session: sessions[input.id] ?? null }) };
   const handler = vm.runInNewContext(code, {
     host, getHost: () => host, dataDir: data,
@@ -176,8 +176,8 @@ test("native selection IPC binds sender and session before registering and dispa
   assert.equal(files[0].path, path);
   assert.equal(files[0].size, 67108865);
   await assert.rejects(handler({ sender: { id: 1 } }, input), /selection is unavailable/);
-  const remote = { sessionId: "remote", token: rememberComposerPickerSelection([path], 1), reference: true };
-  await assert.rejects(handler({ sender: { id: 1 } }, remote), /require a local project/);
+  const noProject = { sessionId: "noProject", token: rememberComposerPickerSelection([path], 1), reference: true };
+  await assert.rejects(handler({ sender: { id: 1 } }, noProject), /require a local project/);
   const [prepared] = await preparePromptAttachments(data, "source", project, files, false, "Inspect");
   assert.equal(prepared.message.size, 67108865);
   assert.ok(appendPromptFallbackPaths("Inspect", [prepared]).includes("67108865 bytes"));

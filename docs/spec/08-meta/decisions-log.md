@@ -5518,3 +5518,28 @@ See ADR 0344.
 - The JEV secret broker, remote hosts / RACP, plugin marketplace auto-update,
   and the local crash reporter are separate subjects and are untouched.
 
+## 2026-12-09 — Remote hosts, RACP, and the headless pi-host are removed (D694)
+
+- Driving a second machine never shipped: no release contained a `pi-host`
+  bundle, so nothing in the tree had a user. The client transport
+  (`packages/racp`), the server application (`apps/pi-host`), the Electron Main
+  remote modules, the Remote Hosts Settings destination, the `Remote` source in
+  the Create project dialog, and the shared remote contracts are deleted. See
+  [ADR 0351](../../adr/0351-remove-remote-hosts.md).
+- Two things that look like leftovers are load-bearing and stay:
+  `packages/shared/src/racp.ts` is still the vocabulary of `packages/agent-host`
+  and `packages/host-runtime/src/host-ports.ts`, and the `remote:` /
+  `remote-project:` id guards keep a session restored from an older session
+  list from being resolved as a local one.
+- The Rust side keeps `rpc/remote_tools.rs`, `remote_workspace_for_path`, and
+  the `remote_execs` map. No binding can be created any more, but a stored one
+  must keep failing closed: deleting the branch would let a legacy remote
+  session's tool call fall through to the local runner and execute a remote
+  POSIX path on this machine. Only the client-side
+  `project.group.createRemote` RPC is removed.
+- No migration runs and no SQLite schema changed. A `<dataDir>/remote-hosts.json`
+  written by the old feature is no longer read and is inert; project rows with a
+  `remote-project:` path keep their opaque identity and fail closed.
+- LAN WebUI pairing and remote MCP OAuth (ADR 0283) are different subjects with
+  their own trust boundaries and are untouched.
+

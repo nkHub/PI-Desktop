@@ -9,12 +9,12 @@ const { createCatalogSlice } = await import("../src/stores/slices/catalog-slice.
 const { api } = await import("../src/lib/api.ts");
 const view = tabs.FILE_MANAGER_PLUGIN_TAB;
 const manager = tabs.pluginWorkPanelTab(view.pluginId, view.viewId);
-const session = (id, projectPath, source) => ({ id, projectPath, source });
+const session = (id, projectPath) => ({ id, projectPath });
 function setup() {
   let state = { activeSessionId: "B", workPanelOpen: false, activeWorkPanelTabId: null,
     workPanelTabs: [], workPanelContexts: {}, workPanelFileRequest: null, pluginViews: [view],
     fileManagerProjects: new Set(), fileManagerTabReceipts: {},
-    sessions: [session("A", "/project"), session("B", "/project/"), session("D", "/other"), session("T"), session("R", "/project", "remote")],
+    sessions: [session("A", "/project"), session("B", "/project/"), session("D", "/other"), session("T")],
   };
   const get = () => state;
   const set = (value) => { state = { ...state, ...(typeof value === "function" ? value(state) : value) }; };
@@ -48,7 +48,7 @@ test("a project gets a plain File Manager entry once per session, not a shared d
   select("C", session("C", "/project"));
   assert.deepEqual(get().workPanelTabs, [manager]);
   assert.equal(get().workPanelOpen, false);
-  for (const id of ["D", "T", "R", "A"]) {
+  for (const id of ["D", "T", "A"]) {
     select(id);
     assert.deepEqual(get().workPanelTabs, []);
   }

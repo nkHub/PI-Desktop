@@ -1,6 +1,5 @@
 import type { SessionSummary } from "@pi-desktop/shared";
 import type { AppState } from "../stores/app-state";
-import { isRemoteSession } from "./remote-session-safety.ts";
 import { normalizeProjectPath } from "./sidebar-session-groups.ts";
 import { FILE_MANAGER_PLUGIN_TAB, hasPluginView, pluginWorkPanelTab, type WorkPanelContext, type WorkPanelTab } from "./work-panel-tabs.ts";
 
@@ -8,7 +7,7 @@ const entry = pluginWorkPanelTab(FILE_MANAGER_PLUGIN_TAB.pluginId, FILE_MANAGER_
 type Defaults = Pick<AppState, "fileManagerProjects" | "fileManagerTabReceipts">;
 
 function projectKey(session?: SessionSummary) {
-  return isRemoteSession(session) ? null : normalizeProjectPath(session?.projectPath);
+  return normalizeProjectPath(session?.projectPath);
 }
 
 /** Opening a view opts its project in; closing tabs never changes that decision. */

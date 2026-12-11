@@ -1,6 +1,6 @@
 # ADR 0293: SSH password authentication for the remote-host bootstrap
 
-- Status: Accepted (D454; amends [ADR 0292](0292-ssh-remote-host-bootstrap.md), whose
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
   no-SSH-secret clause is narrowed to the default key/agent path)
 - Date: 2026-09-19
 - Related: D373, D449, D454, ADR 0205, ADR 0286, ADR 0292

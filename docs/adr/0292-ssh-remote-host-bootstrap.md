@@ -1,6 +1,6 @@
 # ADR 0292: SSH bootstrap for remote hosts
 
-- Status: Accepted for implementation
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 - Date: 2026-09-19
 - Decision: D453
 - Related: ADR 0205 (D373 / D374 / D375), ADR 0285 (D448), ADR 0286 (D449),

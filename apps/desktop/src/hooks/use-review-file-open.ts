@@ -10,7 +10,7 @@ export function useReviewFileOpen(file: ReviewFileGroup, sessionId: string) {
   const views = useAppStore(state => state.pluginViews);
   const workspace = useAppStore(state => state.workspace);
   // Legacy delegates without execution-root provenance cannot name a safe target.
-  const canOpenFile = !workspace?.remote && Boolean(file.root || !file.entries.some(entry => entry.message.parentToolCallId));
+  const canOpenFile = Boolean(file.root || !file.entries.some(entry => entry.message.parentToolCallId));
   const outside = /^(?:[a-z]:[\\/]|[\\/])/i.test(file.path) || file.path.split(/[\\/]/).includes("..");
   const canOpenInternal = !outside && canOpenFile && hasPluginView(views, FILE_MANAGER_PLUGIN_TAB);
   const openFile = async (destination: "internal" | "external" | "folder") => {

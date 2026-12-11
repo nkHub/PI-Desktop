@@ -34,7 +34,7 @@ export function PluginPage({
     const id = s.activeSessionId;
     return id && !id.startsWith("remote:") ? id : undefined;
   });
-  const hasProject = useAppStore((s) => Boolean(s.workspace?.path) && !s.workspace?.remote);
+  const hasProject = useAppStore((s) => Boolean(s.workspace?.path));
 
   if (!view) {
     return (

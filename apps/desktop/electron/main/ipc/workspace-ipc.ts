@@ -16,15 +16,12 @@ import {
   type FsChatRefProjectRoot,
   type FsChatRefResolveResult,
   type ProjectGroupRecord,
-  type RemoteWorkspace,
-  type WorkspaceFilesRequest,
 } from "@pi-desktop/shared";
 import {
   loadComposerTemplates,
   type ComposerTemplate,
 } from "@pi-desktop/agent-runtime";
-import { remoteWorkspaceForFiles, sessionForFiles } from "../remote/workspace-file-scope";
-import { getActiveRemoteHostsBoot } from "../bootstrap/remote-hosts";
+import { sessionForFiles } from "./workspace-file-scope";
 import { cloneGitRepository } from "../git-clone";
 import {
   importComposerFiles,
@@ -238,22 +235,6 @@ export function registerWorkspaceIpc({
       }
     }
     return { workspace: await withGitBranch(res.workspace) };
-  });
-  handle(IPC.invoke.projectGroupCreateRemote, async (input: { name?: unknown; hostKey?: unknown; path?: unknown } = {}) => {
-    if (!host) throw new Error("host unavailable");
-    const name = typeof input.name === "string" ? input.name.trim() : "";
-    const hostKey = typeof input.hostKey === "string" ? input.hostKey.trim() : "";
-    const path = typeof input.path === "string" ? input.path.trim() : "";
-    if (!name || Array.from(name).length > 80 || !hostKey || hostKey.length > 200 || hostKey.includes(":")
-      || !path.startsWith("/") || path.length > 4096 || /[\u0000-\u001f]/.test(hostKey + path)) {
-      throw Object.assign(new Error("invalid remote project"), { errorCode: ErrorCodes.INVALID_ARGUMENT });
-    }
-    const boot = getActiveRemoteHostsBoot();
-    if (!boot) throw new Error("remote hosts unavailable");
-    const directory = await boot.browseProjects(hostKey, path);
-    const created = await host.call("project.group.createRemote", { name, remote: { hostKey, path: directory.path } });
-    void refreshProjectGroups(host);
-    return created;
   });
   handle(IPC.invoke.projectList, async () => {
     if (!host) throw new Error("host unavailable");
@@ -621,7 +602,7 @@ export function registerWorkspaceIpc({
         });
       }
       const session = (await host.call("session.get", { id: sessionId, messageLimit: 1 })) as {
-        session?: { projectPath?: string; remoteWorkspace?: unknown };
+        session?: { projectPath?: string };
       };
       if (!session.session) {
         throw Object.assign(new Error("session not found"), {
@@ -630,7 +611,7 @@ export function registerWorkspaceIpc({
       }
       const paths = consumeComposerPickerSelection(input.token, event.sender.id);
       if (input.reference === true) {
-        const localProject = session.session.remoteWorkspace ? undefined : session.session.projectPath;
+        const localProject = session.session.projectPath;
         return { files: await pasteComposerClipboardFiles(dataDir, sessionId, localProject, paths) };
       }
       return {
@@ -694,18 +675,10 @@ handleWithEvent(
     },
   );
 
-  const remoteFileWorkspace = (sessionId?: string) => remoteWorkspaceForFiles(getHost, sessionId, getSidecar);
-  const readRemoteFiles = (remote: RemoteWorkspace, operation: WorkspaceFilesRequest["operation"], ref?: string, mimeType?: string) => {
-    const boot = getActiveRemoteHostsBoot();
-    if (!boot) throw new Error("remote hosts unavailable");
-    return boot.workspaceFiles(remote.hostKey, { path: remote.path, operation, ...(ref ? { ref } : {}), ...(mimeType ? { mimeType } : {}) });
-  };
   const localFileStores = [join(dataDir, "scratch"), join(dataDir, "attachments")];
   const isLocalStoredFile = async (ref: string) => isAttachmentBlobRef(ref) || !!(await resolveRealOpenablePath(ref, null, localFileStores));
 
-  handle(IPC.invoke.workspaceDiff, async (input: { sessionId?: string } = {}) => {
-    const remote = await remoteFileWorkspace(input.sessionId);
-    if (remote) return readRemoteFiles(remote, "diff");
+  handle(IPC.invoke.workspaceDiff, async (_input: { sessionId?: string } = {}) => {
     if (!host) throw new Error("host unavailable");
     const res = (await host.call("workspace.get")) as {
       workspace: { path: string } | null;
@@ -878,8 +851,6 @@ handleWithEvent(
     (await workspaceRootInfo(sessionId)).root;
 
   handle(IPC.invoke.fsList, async (input: { path?: string; sessionId?: string } = {}) => {
-    const remote = await remoteFileWorkspace(input.sessionId);
-    if (remote) return readRemoteFiles(remote, "list", input.path);
     const root = await requireWorkspaceRoot(input.sessionId);
     return { entries: await listDir(root, String(input.path ?? "")) };
   });
@@ -971,10 +942,6 @@ handleWithEvent(
     async (input: { path?: string; mimeType?: string; sessionId?: string } = {}) => {
       const requested = String(input.path ?? "").trim();
       if (await isLocalStoredFile(requested)) return readOpenableFile(requested, null, localFileStores, input.mimeType);
-      const remote = await remoteFileWorkspace(input.sessionId);
-      if (remote) {
-        return readRemoteFiles(remote, "read", requested, input.mimeType);
-      }
       let workspaceRoot: string | null = null;
       try {
         workspaceRoot = await requireWorkspaceRoot(input.sessionId);
@@ -997,10 +964,6 @@ handleWithEvent(
     async (input: { ref?: string; mimeType?: string; sessionId?: string } = {}) => {
       const ref = String(input.ref ?? "").trim();
       if (await isLocalStoredFile(ref)) return readOpenableImage(ref, null, localFileStores, input.mimeType);
-      const remote = await remoteFileWorkspace(input.sessionId);
-      if (remote) {
-        return readRemoteFiles(remote, "image", ref, input.mimeType);
-      }
       const workspaceRoot = await optionalWorkspaceRoot(input.sessionId);
       const requested = String(input.ref ?? "").trim();
       return readOpenableImage(
@@ -1014,9 +977,8 @@ handleWithEvent(
 
   handleWithEvent(IPC.invoke.fsReveal, async (event, input: { path?: string; sessionId?: string; directory?: boolean } = {}) => {
     if (input.directory === true) assertMainWindowSender(event);
-    const remote = await remoteFileWorkspace(input.sessionId);
     if (input.directory === true) {
-      if (remote || !input.sessionId || typeof input.path !== "string" || !isAbsolute(input.path)) {
+      if (!input.sessionId || typeof input.path !== "string" || !isAbsolute(input.path)) {
         throw new Error("A local session and an absolute directory path are required");
       }
       const directory = await realpath(input.path);
@@ -1024,7 +986,6 @@ handleWithEvent(
       shell.showItemInFolder(stripWinLongPrefix(directory));
       return { ok: true };
     }
-    if (remote && !(await isLocalStoredFile(String(input.path ?? "")))) throw Object.assign(new Error("remote paths cannot be revealed on this computer"), { errorCode: ErrorCodes.INVALID_ARGUMENT });
     const requested = String(input.path ?? "").trim();
     let workspaceRoot: string | null = null;
     try {
@@ -1049,8 +1010,6 @@ handleWithEvent(
   });
 
   handle(IPC.invoke.fsOpen, async (input: { path?: string; mimeType?: string; sessionId?: string } = {}) => {
-    const remote = await remoteFileWorkspace(input.sessionId);
-    if (remote && !(await isLocalStoredFile(String(input.path ?? "")))) throw Object.assign(new Error("remote paths cannot be opened on this computer"), { errorCode: ErrorCodes.INVALID_ARGUMENT });
     const workspaceRoot = await optionalWorkspaceRoot(input.sessionId);
     const requested = String(input.path ?? "").trim();
     const target = await resolveUserOpenablePath(
@@ -1075,17 +1034,12 @@ handleWithEvent(
   });
 
   handle(IPC.invoke.fsIndex, async (input: { sessionId?: string } = {}) => {
-    const remote = await remoteFileWorkspace(input.sessionId);
-    if (remote) return readRemoteFiles(remote, "index");
     const root = await optionalWorkspaceRoot(input.sessionId);
     if (!root) return { entries: [], truncated: false };
     return getWorkspaceFileIndex(root);
   });
 
   handle(IPC.invoke.fsSearch, async (input: { sessionId?: string; query?: string } = {}) => {
-    // The remote file protocol has no search operation, so a remote session
-    // keeps answering from its truncated snapshot.
-    if (await remoteFileWorkspace(input.sessionId)) return { entries: [], truncated: true };
     const root = await optionalWorkspaceRoot(input.sessionId);
     if (!root) return { entries: [], truncated: false };
     return searchWorkspaceFiles(root, String(input.query ?? ""));
@@ -1106,8 +1060,6 @@ handleWithEvent(
     ): Promise<FsChatRefResolveResult> => {
       const rawRef = String(input.ref ?? "").trim();
       if (!rawRef) return { match: null };
-      const remote = await remoteFileWorkspace(input.sessionId);
-      if (remote && !(await isLocalStoredFile(rawRef))) return await readRemoteFiles(remote, "resolve", rawRef) as FsChatRefResolveResult;
       // A reference captured from the parent checkout names the same relative
       // file the session's worktree holds; resolve the branch copy instead of
       // rejecting the path as outside the isolated roots (issue #1747).
@@ -1138,9 +1090,8 @@ handleWithEvent(
       };
       if (await isChatRefOutsideRoots(ref, roots)) {
         // An exact absolute path outside the managed roots opens when it names
-        // an existing regular file (ADR 0339). Directories outside the roots
-        // stay unreachable: the remote transport has no allowDirectory flag
-        // either, so local and remote keep the same file-only contract there.
+        // an existing regular file (ADR 0339); directories outside the roots
+        // stay unreachable.
         return resolveExternalChatRef(ref);
       }
       return {

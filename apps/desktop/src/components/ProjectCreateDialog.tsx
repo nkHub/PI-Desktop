@@ -14,7 +14,6 @@ import {
 import { useAppStore } from "../stores/app-store";
 import { OverlayBackdrop, Button, Input, TooltipButton } from "./ui";
 import { ProjectFolderPicker } from "./ProjectFolderPicker";
-import { RemoteProjectPicker, type RemoteProjectSelection } from "./remote/RemoteProjectPicker";
 import {
   IconBranch,
   IconClose,
@@ -22,8 +21,8 @@ import {
   IconMonitor,
 } from "./icons";
 
-/** One project entry point for local folders, git checkouts and remote hosts. */
-type ProjectSource = "local" | "git" | "remote";
+/** One project entry point for local folders and git checkouts. */
+type ProjectSource = "local" | "git";
 
 function pathParts(path: string) {
   return path.split(/[\\/]/).filter(Boolean);
@@ -43,14 +42,13 @@ function samePath(left: string, right: string) {
 // registers with that mounted subtree, and every reopen resets the form.
 export function ProjectCreateDialog() {
   const open = useAppStore((state) => state.createProjectDialogOpen);
-  const initialRemoteHostKey = useAppStore((state) => state.createProjectDialogRemoteHostKey);
   if (open) {
-    return <ProjectCreateDialogContent initialRemoteHostKey={initialRemoteHostKey} />;
+    return <ProjectCreateDialogContent />;
   }
   return null;
 }
 
-function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHostKey?: string }) {
+function ProjectCreateDialogContent() {
   useBlockingOverlay();
   const { t } = useTranslation();
   const close = useAppStore((state) => state.closeProjectDialog);
@@ -59,10 +57,7 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
     (state) => state.createProjectFromGit,
   );
   const showToast = useAppStore((state) => state.showToast);
-  const [source, setSource] = useState<ProjectSource>(initialRemoteHostKey ? "remote" : "local");
-  const createProjectFromRemote = useAppStore((state) => state.createProjectFromRemote);
-  const [remoteBrowseOpen, setRemoteBrowseOpen] = useState(false);
-  const [remoteProject, setRemoteProject] = useState<RemoteProjectSelection | null>(null);
+  const [source, setSource] = useState<ProjectSource>("local");
   const [name, setName] = useState("");
   const [folders, setFolders] = useState<string[]>([]);
   const [gitUrl, setGitUrl] = useState("");
@@ -80,14 +75,14 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
     allowInsecureHttp: allowInsecureUserEndpoints(settings),
   });
   const defaultName = defaultProjectName({
-    source: source === "remote" ? "local" : source,
-    folders: source === "remote" && remoteProject ? [remoteProject.path] : folders,
+    source,
+    folders,
     repositoryName: cloneTarget?.name,
   });
   const projectName = resolveProjectName(name, defaultName);
 
   useEffect(() => {
-    setSource(initialRemoteHostKey ? "remote" : "local");
+    setSource("local");
     setName("");
     setFolders([]);
     setGitUrl("");
@@ -130,7 +125,7 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
       document.body.style.overflow = previousOverflow;
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [close, initialRemoteHostKey]);
+  }, [close]);
 
   // The first folder or the repository name fills the field until the user
   // types their own name; an emptied field still falls back to it on submit.
@@ -183,7 +178,7 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
   const submit = async () => {
     const projectName = resolveProjectName(name, defaultName);
     if (busyRef.current) return;
-    if (!projectName || (source === "remote" && !remoteProject)) return;
+    if (!projectName) return;
     if (source === "git") {
       if (!cloneTarget || !cloneParent) return;
     } else if (source === "local" && folders.length === 0) {
@@ -192,9 +187,7 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
     busyRef.current = true;
     setBusy(true);
     try {
-      if (source === "remote" && remoteProject) {
-        await createProjectFromRemote({ name: projectName, hostKey: remoteProject.hostKey, path: remoteProject.path });
-      } else if (source === "git" && cloneTarget) {
+      if (source === "git" && cloneTarget) {
         await createProjectFromGit({
           name: projectName,
           url: cloneTarget.url,
@@ -229,9 +222,7 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
         ref={dialogRef}
         className="dialog project-create-dialog"
         role="dialog"
-        aria-modal={remoteBrowseOpen ? undefined : true}
-        aria-hidden={remoteBrowseOpen || undefined}
-        inert={remoteBrowseOpen || undefined}
+        aria-modal={true}
         aria-labelledby="project-create-dialog-title"
         onClick={(event) => event.stopPropagation()}
       >
@@ -338,17 +329,10 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
                   <IconBranch size={15} aria-hidden />
                   {t("project.createSourceGit")}
                 </Button>
-                <Button type="button" className={`project-create-dialog-source-option${source === "remote" ? " is-active" : ""}`}
-                  data-project-source="remote" aria-pressed={source === "remote"} disabled={busy}
-                  onClick={() => setSource("remote")}>
-                  <IconMonitor size={15} aria-hidden />{t("remote:remote")}
-                </Button>
               </div>
             </section>
 
-            {source === "remote" ? (
-              <RemoteProjectPicker busy={busy} initialHostKey={initialRemoteHostKey} onChange={setRemoteProject} onBrowsingChange={setRemoteBrowseOpen} />
-            ) : source === "local" ? (
+            {source === "local" ? (
               <ProjectFolderPicker folders={folders} busy={busy} pickerBusy={folderPickerBusy}
                 onAdd={() => void addFolders()}
                 onRemove={(path) => setFolders((current) => current.filter((item) => item !== path))} />
@@ -424,7 +408,7 @@ function ProjectCreateDialogContent({ initialRemoteHostKey }: { initialRemoteHos
               type="submit"
               variant="primary"
               disabled={
-                source === "remote" ? !projectName || !remoteProject || busy : source === "git"
+                source === "git"
                   ? !projectName || !cloneTarget || !cloneParent || busy
                   : !projectName || folders.length === 0 || busy
               }

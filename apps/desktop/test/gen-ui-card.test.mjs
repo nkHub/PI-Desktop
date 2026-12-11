@@ -35,7 +35,7 @@ test("the assistant bubble renders split content and cards; Markdown stays gen-u
   assert.match(bubble, /<TranscriptProse source=\{genUi\.content\} streaming=\{streaming\} \/>/);
   const prose = await read("../src/features/chat/transcript/TranscriptProse.tsx");
   assert.match(prose, /<Markdown source=\{source\} streaming=\{streaming\} \/>/);
-  assert.match(bubble, /<GenUiCards references=\{genUi\.references\} sessionId=\{sessionId\} remote=\{remote\} \/>/);
+  assert.match(bubble, /<GenUiCards references=\{genUi\.references\} sessionId=\{sessionId\} \/>/);
   assert.match(bubble, /const sessionId = useSlotSessionId\(\);/);
   const markdown = await read("../src/components/Markdown.tsx");
   assert.doesNotMatch(markdown, /gen-ui|genUi|GenUi/);
@@ -190,7 +190,6 @@ test("a reference outside the visualization directory renders an unavailable car
     createElement(GenUiCard, {
       reference: { path: "/tmp/evil.html", title: undefined, location: null },
       sessionId: SESSION,
-      remote: false,
     }),
   );
   assert.match(html, /gen-ui-card is-unavailable/);
@@ -206,7 +205,6 @@ test("a live card starts as a placeholder with a localized expand control", asyn
     createElement(GenUiCard, {
       reference: { path: VIS_PATH, title: "Growth", location: { sessionId: SESSION, fileName: "chart.html" } },
       sessionId: SESSION,
-      remote: false,
     }),
   );
   assert.match(html, /data-gen-ui-url="pi-genui:\/\/session\/sess_1\/chart\.html"/);

@@ -24,7 +24,6 @@ export type SettingsTabId =
   | "modes"
   | "projects"
   | "system"
-  | "remoteHosts"
   | "about";
 
 export type SettingsNavGroupId =
@@ -73,7 +72,6 @@ export type SettingsNavEntry = {
   /** Surface is omitted from packaged builds; development builds retain it. */
   developmentOnly?: true;
   /** Localized Experimental badge shown beside the rail row and page title. */
-  experimentalBadgeKey?: string;
 };
 
 export const SETTINGS_NAV: SettingsNavEntry[] = [
@@ -358,28 +356,6 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.closeBehaviorTitle",
       "settings.closeBehaviorTray",
       "settings.closeBehaviorQuit",
-    ],
-  },
-  {
-    id: "remoteHosts",
-    labelKey: "settings.nav.remoteHosts",
-    titleKey: "settings.remoteHosts.title",
-    group: "system",
-    experimentalBadgeKey: "settings.remoteHosts.experimental",
-    keywordKeys: [
-      "settings.remoteHosts.title",
-      "settings.remoteHosts.addTitle",
-      "settings.remoteHosts.addSsh",
-      "settings.remoteHosts.addPair",
-      "settings.remoteHosts.pair",
-      "settings.remoteHosts.fieldUrl",
-      "settings.remoteHosts.fieldPairingToken",
-      "settings.remoteHosts.sshHost",
-      "settings.remoteHosts.sshAuthMode",
-      "settings.remoteHosts.sshPassword",
-      "settings.remoteHosts.statusOnline",
-      "settings.remoteHosts.statusOffline",
-      "settings.remoteHosts.experimental",
     ],
   },
   {

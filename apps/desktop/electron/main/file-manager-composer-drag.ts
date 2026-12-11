@@ -13,7 +13,7 @@ import {
 const DRAG_TTL_MS = 60_000;
 const MAX_PENDING_DRAGS = 8;
 type Target = NonNullable<ReturnType<typeof fileManagerComposerTarget>>;
-type DropSession = Pick<SessionSummary, "projectPath" | "remoteWorkspace" | "worktree">;
+type DropSession = Pick<SessionSummary, "projectPath" | "worktree">;
 
 function isUnavailablePath(error: NodeJS.ErrnoException) {
   return ["ENOENT", "ENOTDIR", "EACCES", "EPERM", "ELOOP"].includes(error.code ?? "");
@@ -95,7 +95,7 @@ export function createFileManagerComposerDrag(
       );
       // File Manager shows the project tree. An isolated session runs in a
       // different checkout, so the visible project file is not its counterpart.
-      if (!session || session.remoteWorkspace || session.worktree ||
+      if (!session || session.worktree ||
           normalizeProjectPath(session.projectPath) !== normalizeProjectPath(projectPath)) return null;
 
       const canonicalPath = await resolveDragFile(path);

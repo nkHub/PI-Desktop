@@ -58,8 +58,7 @@ function buildHarness({ hostCall, sidecarCall }) {
     "@pi-desktop/shared": { ErrorCodes, IPC },
     "../importers": {},
     "../services/session-collaboration": {},
-    "../bootstrap/remote-hosts.js": { getActiveRemoteHostsBoot: () => null },
-    "../services/session-search": {
+      "../services/session-search": {
       searchSessionsAcrossSources: async () => ({ hits: [], nextOffset: null }),
     },
   });

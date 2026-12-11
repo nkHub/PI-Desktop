@@ -2014,21 +2014,6 @@ async fn handle_request(
                 .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
             Ok(json!({ "groups": groups }))
         }
-        "project.group.createRemote" => {
-            let name = params
-                .get("name")
-                .and_then(Value::as_str)
-                .ok_or_else(|| rpc_err(1002, "name required", "INVALID_PARAMS"))?;
-            let remote: crate::db::RemoteWorkspace =
-                serde_json::from_value(params.get("remote").cloned().unwrap_or(Value::Null))
-                    .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
-            let st = state.lock().await;
-            let group = st
-                .db
-                .create_remote_project_group(name, remote)
-                .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
-            Ok(json!({ "group": group }))
-        }
         "project.group.create" => {
             let name = params
                 .get("name")

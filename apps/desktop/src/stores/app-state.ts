@@ -1,5 +1,4 @@
 import type { RecentModel } from "../lib/recent-models";
-import type { RemoteProjectTarget } from "../lib/remote-project-session";
 import type {
   AgentEventEnvelope,
   BrowserState,
@@ -132,7 +131,6 @@ export type AppState = {
   openProjects: ProjectWorkspace[];
   openProjectPaths: string[];
   createProjectDialogOpen: boolean;
-  createProjectDialogRemoteHostKey?: string;
   activeProjectPath?: string;
   projectMeta: Record<string, ProjectMeta>;
   /** Kept as a flat map for lightweight consumers (Sidebar). */
@@ -234,7 +232,6 @@ export type AppState = {
   ) => Promise<void>;
   newSession: (options?: {
     projectPath?: string | null;
-    remoteProject?: RemoteProjectTarget;
     /** Create an isolated session in its own git worktree (ADR 0329). */
     isolated?: boolean;
   }) => Promise<void>;
@@ -293,13 +290,8 @@ export type AppState = {
     snapshotId: string,
   ) => Promise<ReviewRollbackResult | null>;
   abort: () => Promise<void>;
-  openProject: (options?: { remoteHostKey?: string }) => Promise<void>;
+  openProject: () => Promise<void>;
   closeProjectDialog: () => void;
-  createProjectFromRemote: (input: {
-    name: string;
-    hostKey: string;
-    path: string;
-  }) => Promise<void>;
   createProjectFromFolders: (input: {
     name: string;
     folders: string[];
@@ -443,12 +435,6 @@ export type AppState = {
     mimeType?: string;
     line?: number;
     column?: number;
-  } | null;
-  /** Chat- or plan-initiated "preview this remote file" request consumed by the remote workspace view. */
-  remoteFileRequest: {
-    sessionId: string;
-    path: string;
-    seq: number;
   } | null;
   /** Open (or activate) the transcript tab of one delegated subagent. */
   openSubagentTab: (delegationId: string, agentName?: string) => void;

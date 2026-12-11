@@ -4,7 +4,7 @@ import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
-import { isRemoteSession, safeSessionSummary, sessionAllows } from "../src/lib/remote-session-safety.ts";
+import { sessionAllows } from "../src/lib/session-safety.ts";
 import * as workPanelTabs from "../src/lib/work-panel-tabs.ts";
 
 /*
@@ -117,7 +117,7 @@ const { useOpenPreviewTarget } = loadModule("../src/hooks/use-preview-target.ts"
   "../lib/open-http-url": { openHttpUrl: (...args) => calls.urls.push(args) },
   "../lib/work-panel-tabs": workPanelTabs,
   "./use-chat-session-capability": { useChatSessionCapability: () => true },
-  "../lib/remote-session-safety": { isRemoteSession, safeSessionSummary, sessionAllows },
+  "../lib/session-safety": { sessionAllows },
   "../plugins/renderer-slots/use-slots": { useSlotSessionId: () => "" },
 });
 

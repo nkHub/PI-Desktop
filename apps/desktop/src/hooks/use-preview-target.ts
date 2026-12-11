@@ -1,5 +1,5 @@
 import { useChatSessionCapability } from "./use-chat-session-capability";
-import { sessionAllows } from "../lib/remote-session-safety";
+import { sessionAllows } from "../lib/session-safety";
 import { useSlotSessionId } from "../plugins/renderer-slots/use-slots";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -183,7 +183,7 @@ function useResolveChatFileRef() {
       const state = useAppStore.getState();
       const ownerId = paneSessionId || state.activeSessionId;
       const session = state.sessions.find((item) => item.id === ownerId);
-      if (!sessionAllows(session ?? (ownerId?.startsWith("remote:") ? { id: ownerId } : undefined), "canUseLocalTools")) return null;
+      if (!sessionAllows(session, "canUseLocalTools")) return null;
       const raw = String(path ?? "").trim();
       if (!raw) return null;
       // `./x` and `../x` are the one shape the caller resolves better than the
@@ -288,10 +288,6 @@ export function useOpenChatFileRef() {
           // manager instead (issue #2113). An explicit destination keeps its
           // own contract below ("file-manager" already browses); the resolver
           // only reports directories when the reference itself was explicit.
-          if (current.workspace?.remote) {
-            showToast(t("chat.fileManagerOpenFailed"), { variant: "error" });
-            return;
-          }
           if (await ensureFileManagerView(workspacePath)) {
             const latest = useAppStore.getState();
             if (
@@ -311,10 +307,6 @@ export function useOpenChatFileRef() {
           return;
         }
         if (destination === "file-manager") {
-          if (current.workspace?.remote) {
-            showToast(t("chat.fileManagerOpenFailed"), { variant: "error" });
-            return;
-          }
           const ready = await ensureFileManagerView(workspacePath);
           const latest = useAppStore.getState();
           if (
@@ -335,10 +327,7 @@ export function useOpenChatFileRef() {
           return;
         }
         if (destination === "built-in-browser") {
-          if (
-            current.workspace?.remote ||
-            !hasPluginView(current.pluginViews, BROWSER_PLUGIN_TAB)
-          ) {
+          if (!hasPluginView(current.pluginViews, BROWSER_PLUGIN_TAB)) {
             showToast(t("chat.builtInBrowserUnavailable"), {
               variant: "error",
             });
@@ -348,12 +337,6 @@ export function useOpenChatFileRef() {
           return;
         }
         if (destination === "default-browser") {
-          if (current.workspace?.remote) {
-            showToast(t("chat.defaultBrowserOpenFailed"), {
-              variant: "error",
-            });
-            return;
-          }
           try {
             await api.fsOpen(resolved.absolutePath, mimeType, sessionId);
           } catch {
@@ -365,7 +348,6 @@ export function useOpenChatFileRef() {
         }
         const hasPosition = line !== undefined || column !== undefined;
         if (
-          !current.workspace?.remote &&
           !hasPosition &&
           (resolved.inProject || resolved.scratch) &&
           isHtmlFilePath(resolved.absolutePath)
@@ -377,7 +359,7 @@ export function useOpenChatFileRef() {
           openUrl(resolved.absolutePath);
           return;
         }
-        if (!current.workspace?.remote && resolved.inProject && !hasPosition) {
+        if (resolved.inProject && !hasPosition) {
           if (await ensureFileManagerView(workspacePath)) {
             const latest = useAppStore.getState();
             if (

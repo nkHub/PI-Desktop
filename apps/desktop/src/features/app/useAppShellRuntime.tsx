@@ -19,7 +19,6 @@ import { api } from "../../lib/api";
 import { scheduledWorkspaceCache } from "../scheduled/scheduled-workspace-cache";
 import { composerSuggestion } from "../chat/composer/plugins/suggestion-bridge";
 import { usePluginBrowseState } from "../plugins/browse-state";
-import { subscribeRemoteInteractions } from "../../lib/remote-interactions";
 import { startModesSync } from "../modes/modes-sync";
 import { playNotificationChime } from "../../lib/notification-sound";
 import {
@@ -814,7 +813,6 @@ export function useAppShellRuntime() {
         })
         .catch(() => undefined);
     });
-    const offRemoteInteractions = subscribeRemoteInteractions();
     const offLanCatalog = subscribeLanCatalogSync();
     const offSessionsChanged = api.onSessionsChanged((event) => {
       const store = useAppStore.getState();
@@ -987,7 +985,6 @@ export function useAppShellRuntime() {
       offNotificationChanged();
       offComposerSuggestion();
       offSessionsChanged();
-      offRemoteInteractions();
       offLanCatalog();
       offNotificationActivated();
       window.removeEventListener("keydown", onKey);

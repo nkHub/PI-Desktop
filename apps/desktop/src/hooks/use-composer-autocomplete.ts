@@ -16,7 +16,6 @@ import {
 } from "@pi-desktop/shared";
 import { api } from "../lib/api";
 import {
-  commandsForSession,
   fetchComposerCommands,
   prewarmComposerCommands,
   readComposerCommandsCache,
@@ -175,14 +174,6 @@ export type ComposerCommandResolution =
  * when warm, so a warm cache keeps resolving through a source blip.
  */
 /**
- * Whether the active session runs against a remote host workspace. The menu
- * and the send-time resolver share this so they offer the same commands.
- */
-function activeSessionHasRemoteWorkspace(state: ReturnType<typeof useAppStore.getState>): boolean {
-  return Boolean(state.sessions.find((session) => session.id === state.activeSessionId)?.remoteWorkspace);
-}
-
-/**
  * Mode the composer is currently composing for. A mode's private skills are
  * part of the `/` source (issue #2544 §3), so the resolver must ask for the same
  * mode the menu showed; reading it here keeps both paths on one identity.
@@ -215,9 +206,7 @@ export async function resolveComposerCommand(
       };
     }
   }
-  const command = commandsForSession(commands, {
-    remote: activeSessionHasRemoteWorkspace(useAppStore.getState()),
-  }).find((c) => c.name === name);
+  const command = commands.find((c) => c.name === name);
   return command ? { status: "resolved", command } : { status: "unknown" };
 }
 
@@ -238,7 +227,6 @@ export function useComposerAutocomplete({
   agentMode?: string;
 }) {
   const sessionId = useAppStore((s) => s.activeSessionId);
-  const remoteSession = useAppStore(activeSessionHasRemoteWorkspace);
   const workspaceKey = useAppStore((s) => s.workspace?.path ?? "");
   const hasWorkspace = workspaceKey !== "";
   const ready = useAppStore((s) => s.ready);
@@ -402,7 +390,7 @@ export function useComposerAutocomplete({
     if (trigger.mode === "slash") {
       return commands
         ? filterCommands(
-            commandsForSession(commands, { remote: remoteSession }),
+            commands,
             trigger.query,
             trigger.tokenStart > 0,
           )
@@ -418,7 +406,7 @@ export function useComposerAutocomplete({
         trigger.query,
       ),
     ];
-  }, [trigger, dismissed, commands, remoteSession, files, foundHere, agentsEnabled, agents]);
+  }, [trigger, dismissed, commands, files, foundHere, agentsEnabled, agents]);
 
   // New query or mode restarts keyboard navigation at the top hit.
   const itemsKey = trigger ? `${trigger.mode}:${trigger.query}` : "";

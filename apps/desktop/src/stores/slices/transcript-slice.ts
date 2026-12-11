@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { isRemoteSession, sessionAllows } from "../../lib/remote-session-safety";
+import { sessionAllows } from "../../lib/session-safety";
 import type {
   UiMessage,
 } from "@pi-desktop/shared";
@@ -59,8 +59,10 @@ export function createTranscriptSlice({
   const pendingMessageDeletes = new Map<string, Promise<void>>();
   const canEdit = () => {
     const state = get();
-    return sessionAllows(state.sessions.find((session) => session.id === state.activeSessionId)
-      ?? { id: state.activeSessionId ?? "" }, "canEditMessages");
+    return sessionAllows(
+      state.sessions.find((session) => session.id === state.activeSessionId),
+      "canEditMessages",
+    );
   };
   return {
     compactContext: async () => {
@@ -486,7 +488,7 @@ export function createTranscriptSlice({
       if (!sessionId) return;
       const target = stateBeforeAbort.sessions.find((session) => session.id === sessionId);
       if (!sessionAllows(target, "canStop")) return;
-      if (target?.source === "pi-native" || isRemoteSession(target)) {
+      if (target?.source === "pi-native" || sessionId.startsWith("remote:")) {
         await api.abort(sessionId);
         runtime.submittedComposerDrafts.delete(sessionId);
         set((current) => ({

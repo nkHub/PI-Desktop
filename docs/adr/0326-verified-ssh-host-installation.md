@@ -1,6 +1,6 @@
 # ADR 0326: Verified SSH Host installation and daily startup
 
-- Status: Accepted for experimental implementation; Linux SSH qualification and release publication pending
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 - Date: 2026-10-11
 - Related: [ADR 0292](0292-ssh-remote-host-bootstrap.md), [ADR 0293](0293-ssh-password-authentication.md), [Local Agent remote workspace tools](local-agent-remote-workspace-tools.md)
 - Amends: [ADR 0292](0292-ssh-remote-host-bootstrap.md), specifically the executable-upload prohibition and the remote GitHub-access prerequisite, plus the corresponding D375 deployment choice

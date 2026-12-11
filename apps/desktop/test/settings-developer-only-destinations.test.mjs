@@ -1,8 +1,7 @@
 /**
  * Developer-only settings destinations are retained in development builds
- * but omitted from packaged builds. Cloud sync and Remote Hosts are
- * Experimental destinations available in every build. Navigation, search,
- * and stale-page handling must honor the same visibility rules.
+ * but omitted from packaged builds. Navigation, search, and stale-page
+ * handling must honor the same visibility rules.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -40,20 +39,6 @@ const identity = (key) => key;
 const developerOnlyIds = SETTINGS_NAV.filter(entry => entry.developerOnly === true).map(entry => entry.id);
 
 
-test("Remote Hosts is Experimental and available in every build", () => {
-  for (const developerMode of [false, true]) {
-    for (const includeDevelopmentOnly of [false, true]) {
-      assert.ok(visibleSettingsNav(developerMode, includeDevelopmentOnly)
-        .some((entry) => entry.id === "remoteHosts"));
-      assert.equal(isSettingsDestinationHidden("remoteHosts", developerMode, includeDevelopmentOnly), false);
-    }
-  }
-  assert.equal(
-    SETTINGS_NAV.find((entry) => entry.id === "remoteHosts")?.experimentalBadgeKey,
-    "settings.remoteHosts.experimental",
-  );
-});
-
 test("developer mode retains the developer-only destinations in development", () => {
   const off = visibleSettingsNav(false).map((entry) => entry.id);
   const on = visibleSettingsNav(true).map((entry) => entry.id);
@@ -73,16 +58,11 @@ test("developer mode retains the developer-only destinations in development", ()
   );
 });
 
-test("packaged builds hide developer-only destinations and retain Experimental surfaces", () => {
+test("packaged builds hide developer-only destinations", () => {
   const packaged = visibleSettingsNav(true, false).map((entry) => entry.id);
   for (const id of developerOnlyIds) {
     assert.equal(packaged.includes(id), false);
     assert.equal(isSettingsDestinationHidden(id, true, false), true);
-  }
-  for (const id of ["remoteHosts"]) {
-    assert.equal(packaged.includes(id), true);
-    assert.equal(isSettingsDestinationHidden(id, true, false), false);
-    assert.equal(isSettingsDestinationHidden(id, false, false), false);
   }
   assert.equal(isSettingsDestinationHidden("appearance", true, false), false);
 });
@@ -104,8 +84,8 @@ test("a destination id retired by the D684 split still opens a page", () => {
 test("settings search mirrors developer and packaged visibility", () => {
   for (const developerMode of [false, true]) {
     for (const includeDevelopmentOnly of [false, true]) {
-      assert.ok(searchSettings("remotehosts", identity, { developerMode, includeDevelopmentOnly })
-        .some(hit => hit.tab === "remoteHosts"));
+      assert.ok(searchSettings("info", identity, { developerMode, includeDevelopmentOnly })
+        .some(hit => hit.tab === "about"));
     }
   }
   assert.equal(searchSettings("settings", identity, { limit: 2 }).length, 2);
@@ -119,7 +99,6 @@ test("settings routes, global search, and composer use build visibility", () => 
   // fallback cannot drift from the index (D684).
   assert.match(settingsPage, /setSettingsTab\(DEFAULT_SETTINGS_TAB\)/);
   assert.doesNotMatch(settingsPage, /setSettingsTab\("general"\)/);
-  assert.match(settingsPage, /tab === "remoteHosts" && !tabHidden && <RemoteHostsPage \/>/);
   assert.match(searchDialog, /includeDevelopmentOnly: import\.meta\.env\.DEV/);
   assert.match(composer, /useVoiceInput/);
   assert.doesNotMatch(composer, /VoiceOverlay|voiceEnabled/);

@@ -106,7 +106,7 @@ test("rejects invalid uploads and writes nothing for other workspace scopes", as
   assert.equal((await phone.request("POST", turnPath, form(), { "X-CSRF-Token": "" })).body.code, "CSRF");
   assert.equal((await phone.request("POST", turnPath, form(), { Origin: "http://foreign.example" })).body.code, "FORBIDDEN_ORIGIN");
   assert.equal((await phone.request("POST", turnPath, form())).status, 400, "key is required only for multipart sends");
-  assert.equal((await send(form(), "/v1/sessions/s-ssh/turns")).status, 404);
+  assert.equal((await send(form(), "/v1/sessions/s-ungrouped/turns")).status, 404);
   assert.equal((await send(form(), "/v1/sessions/s-plan/turns")).body.code, "READ_ONLY");
   meta.projectMeta["/work/a"] = { archived: true };
   assert.equal((await send(form())).body.code, "ARCHIVED");

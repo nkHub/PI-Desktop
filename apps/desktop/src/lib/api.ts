@@ -5,8 +5,6 @@ type ClipboardDirectoryPaste = {
 };
 import { createPluginViewApi } from "./plugin-view-api";
 import { projectPlanHistory } from "./plan-history";
-import { guardRemoteInvocation } from "./remote-ipc-safety";
-import { isRemoteSession, safeSessionSummary } from "./remote-session-safety";
 import type {
   ScheduledTaskRun,
   ActivationScope,
@@ -134,20 +132,6 @@ import type {
   PlanResolutionResult,
   PlanningStateEvent,
   PlansPendingResult,
-  RemoteHostProjectsResult,
-  RemoteHostBrowseProjectsResult,
-  RemoteHostRegisterProjectResult,
-  RemoteHostSessionsResult,
-  RemoteHostCreateSessionRequest,
-  RemoteHostCreateSessionResult,
-  RemoteHostSyncProvidersRequest,
-  RemoteHostSyncProvidersResult,
-  RemoteHostBootstrapRequest,
-  RemoteHostBootstrapResult,
-  RemoteHostPairRequest,
-  RemoteHostPairResult,
-  RemoteHostSummary,
-  RemoteInteractionUpdate,
   WindowControlAction,
   CloseBehavior,
   LifecycleDialogChoice,
@@ -355,7 +339,6 @@ declare global {
 }
 
 export async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
-  guardRemoteInvocation(channel, args[0]);
   if (!window.piDesktop?.invoke) {
     throw new Error("piDesktop preload bridge unavailable");
   }
@@ -406,8 +389,8 @@ export type CreateSessionInput = Partial<SessionSummary> & {
 
 function normalizeSession(session: SessionSummary): SessionSummary {
   return {
-    ...safeSessionSummary(session),
-    source: isRemoteSession(session) ? "remote" : session.source ?? "desktop",
+    ...session,
+    source: session.source ?? "desktop",
     mode: normalizeMode((session as { mode?: unknown }).mode),
   };
 }
@@ -415,7 +398,7 @@ function normalizeSession(session: SessionSummary): SessionSummary {
 function normalizeSessionDetail(detail: SessionDetail | null): SessionDetail | null {
   return detail
     ? {
-        ...safeSessionSummary(detail),
+        ...detail,
         messages: projectPlanHistory(detail.messages, detail.planHistory ?? [], detail.id),
         mode: normalizeMode((detail as { mode?: unknown }).mode),
       }
@@ -1053,8 +1036,6 @@ export const api = {
     invoke<{ projects: ProjectRecord[] }>(IPC.invoke.projectList),
   listProjectGroups: () =>
     invoke<{ groups: ProjectGroupRecord[] }>(IPC.invoke.projectGroupList),
-  createRemoteProjectGroup: (name: string, hostKey: string, path: string) =>
-    invoke<{ group: ProjectGroupRecord }>(IPC.invoke.projectGroupCreateRemote, { name, hostKey, path }),
   createProjectGroup: (name: string, folders: string[]) =>
     invoke<{ group: ProjectGroupRecord }>(IPC.invoke.projectGroupCreate, { name, folders }),
   renameProjectGroup: (groupId: string, name: string) =>
@@ -2062,47 +2043,6 @@ export const api = {
     return window.piDesktop.on(IPC.event.notificationSound, () => listener());
   },
 
-  // --- Remote hosts (R2b pairing UX) -----------------------------------------
-  /** Paired remote `pi-host` list, redacted so no device token reaches here. */
-  listRemoteHosts: () =>
-    invoke<{ hosts: RemoteHostSummary[] }>(IPC.invoke.remoteHostList),
-  /** Exchange `ppt1.` pairing token for a durable device token and connect. */
-  pairRemoteHost: (request: RemoteHostPairRequest) =>
-    invoke<RemoteHostPairResult>(IPC.invoke.remoteHostPair, request),
-  /**
-   * Install and pair a `pi-host` over SSH on a machine the user already
-   * reaches, then bring it online (spec §5.2). Credentials come from the
-   * user's own SSH configuration and agent.
-   */
-  bootstrapRemoteHost: (request: RemoteHostBootstrapRequest) =>
-    invoke<RemoteHostBootstrapResult>(IPC.invoke.remoteHostBootstrap, request),
-  /** Close and drop a paired host by its stable routing key. */
-  removeRemoteHost: (hostKey: string) =>
-    invoke<{ ok: true }>(IPC.invoke.remoteHostRemove, { hostKey }),
-  reconnectRemoteHost: (hostKey: string) =>
-    invoke<{ host: RemoteHostSummary }>(IPC.invoke.remoteHostReconnect, { hostKey }),
-  remoteHostBrowseProjects: (hostKey: string, path?: string) =>
-    invoke<RemoteHostBrowseProjectsResult>(IPC.invoke.remoteHostBrowseProjects, { hostKey, ...(path === undefined ? {} : { path }) }),
-  remoteHostProjects: (hostKey: string) =>
-    invoke<RemoteHostProjectsResult>(IPC.invoke.remoteHostProjects, { hostKey }),
-  registerRemoteProject: (hostKey: string, path: string) =>
-    invoke<RemoteHostRegisterProjectResult>(IPC.invoke.remoteHostRegisterProject, { hostKey, path }),
-  remoteHostSessions: (hostKey: string) =>
-    invoke<RemoteHostSessionsResult>(IPC.invoke.remoteHostSessions, { hostKey }),
-  createRemoteSession: (request: RemoteHostCreateSessionRequest) =>
-    invoke<RemoteHostCreateSessionResult>(IPC.invoke.remoteHostCreateSession, request),
-  syncRemoteProviders: (request: RemoteHostSyncProvidersRequest) =>
-    invoke<RemoteHostSyncProvidersResult>(IPC.invoke.remoteHostSyncProviders, request),
-  remoteWorkspaceList: (sessionId: string, path = "") =>
-    invoke<{ entries: FsEntry[] }>(IPC.invoke.fsList, { sessionId, path }),
-  remoteWorkspaceRead: (sessionId: string, path: string) =>
-    invoke<FsReadResult>(IPC.invoke.fsRead, { sessionId, path }),
-  remoteWorkspaceDiff: (sessionId: string) =>
-    invoke<WorkspaceDiff>(IPC.invoke.workspaceDiff, { sessionId }),
-  onRemoteInteractions: (listener: (event: RemoteInteractionUpdate) => void) => {
-    if (!window.piDesktop?.on) return () => undefined;
-    return window.piDesktop.on(IPC.event.remoteInteractions, (payload) => listener(payload as RemoteInteractionUpdate));
-  },
   onSessionsChanged: (
     listener: (event: {
       reason?: string;

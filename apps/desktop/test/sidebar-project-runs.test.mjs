@@ -137,18 +137,6 @@ test("the sidebar renders both affordances from the resolved switches", async ()
   assert.doesNotMatch(sidebar, /showRunRail \? <ProjectRunCount/);
 });
 
-test("remote project groups carry the same affordances", async () => {
-  const remote = await readFile(
-    new URL("../src/components/remote/RemoteProjectGroups.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(remote, /summarizeProjectRuns\(sessions, runningSessions, pendingPermissions\)/);
-  assert.match(remote, /showRunRail \? <ProjectRunRail summary=\{runSummary\} \/>/);
-  assert.match(remote, /showRunBadge \? <ProjectRunBadge summary=\{runSummary\} \/>/);
-  assert.match(remote, /showRunCount \? <ProjectRunCount summary=\{runSummary\} \/>/);
-  assert.doesNotMatch(remote, /showRunRail \? <ProjectRunCount/);
-});
-
 test("both affordance colours resolve through theme tokens", async () => {
   const css = await readFile(
     new URL("../src/styles/sidebar-threads.css", import.meta.url),

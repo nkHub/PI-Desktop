@@ -477,7 +477,6 @@ test("settings nav keeps a flat searchable index with titled visual groups", () 
     "subagents",
     "projects",
     "system",
-    "remoteHosts",
     "about",
   ].map((id) => settingsSearchSource.indexOf(`id: "${id}"`));
   assert.ok(navOrder.every((index) => index >= 0));

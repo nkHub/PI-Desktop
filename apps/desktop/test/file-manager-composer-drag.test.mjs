@@ -143,11 +143,10 @@ test("a source removed after drop path resolution is rejected without an error",
   assert.deepEqual((await readdir(f.root)).sort(), ["outside.txt", "project"]);
 });
 
-test("the Host-owned session blocks remote, isolated, missing and relocated chats", async (t) => {
+test("the Host-owned session blocks isolated, missing and relocated chats", async (t) => {
   const f = await fixture(t);
   for (const session of [
     undefined,
-    { projectPath: f.workspace, remoteWorkspace: { path: "/remote/project" } },
     { projectPath: f.workspace, worktree: { status: "active", branch: "isolated" } },
     { projectPath: join(f.root, "relocated") },
   ]) {

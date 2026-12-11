@@ -1,6 +1,6 @@
 # ADR 0286: Remote-host desktop kernel
 
-- Status: Accepted for implementation
+- Status: Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 - Date: 2026-09-18
 - Decision: D449
 - Related: ADR 0205 (D373 / D374 / D375), ADR 0285 (D448),

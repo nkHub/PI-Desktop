@@ -34,7 +34,7 @@ export function SubagentStopButton({
       [sessionId]: (state.pending[sessionId] ?? []).filter(id => id !== delegationId),
     } }));
   }, [running, sessionId, delegationId, stopping]);
-  if (!running || !localToolsAllowed || !sessionId || source === "remote" || source === "pi-native") return null;
+  if (!running || !localToolsAllowed || !sessionId || source === "pi-native") return null;
 
   const stop = () => requestSubagentStop(sessionId, delegationId ? [delegationId] : undefined);
   const label = stoppingRequest || stopping

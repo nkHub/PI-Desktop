@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IPC, type SessionSummary, type UiMessage } from "@pi-desktop/shared";
 import { createReviewHistoryRevision } from "../../../lib/review-history";
 import { readSessionGitContext, readSessionContextFiles } from "../../../lib/session-git-context";
-import { isRemoteSession, sessionAllows } from "../../../lib/remote-session-safety";
+import { sessionAllows } from "../../../lib/session-safety";
 import { readContextCards } from "../../../plugins/context-cards/api";
 import { useAppStore } from "../../../stores/app-store";
 import { stableContextRows } from "./context-rows";
@@ -15,8 +15,10 @@ type AppStoreState = ReturnType<typeof useAppStore.getState>;
 const settledTool = (row: UiMessage) => row.role === "tool" && row.toolStatus !== "running";
 
 export function supportsSessionContext(session?: SessionSummary): session is SessionSummary {
-  return !!session && !isRemoteSession(session) && session.source !== "pi-native" && !session.id.startsWith("native-pi:")
-    && !session.remoteWorkspace && !session.projectPath?.startsWith("remote-project:")
+  // A legacy remote session id still fails closed: its workspace lives on a
+  // host, so reading local git context for it would report the wrong machine.
+  return !!session && session.source !== "pi-native" && !session.id.startsWith("native-pi:")
+    && !session.id.startsWith("remote:") && !session.projectPath?.startsWith("remote-project:")
     && sessionAllows(session, "canUseLocalTools") && sessionAllows(session, "canReadWorkspace");
 }
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented candidate
+Superseded by [ADR 0351](0351-remove-remote-hosts.md); the remote-host subsystem is removed
 
 ## Context
 

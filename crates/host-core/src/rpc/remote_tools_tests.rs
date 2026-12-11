@@ -16,15 +16,21 @@ async fn create(
     state: &Arc<Mutex<AppState>>,
     tx: &mpsc::UnboundedSender<String>,
 ) -> (String, String) {
-    let group = handle_request(
-        state.clone(),
-        "project.group.createRemote",
-        json!({"name":"My named project","remote":{"hostKey":"host-a","path":"/srv/work"}}),
-        tx.clone(),
-    )
-    .await
-    .unwrap();
-    let path = group["group"]["primaryPath"].as_str().unwrap().to_string();
+    // The createRemote RPC is gone with the feature, but the binding it wrote is
+    // still the shape every fail-closed assertion below must exercise.
+    let group = state
+        .lock()
+        .await
+        .db
+        .create_remote_project_group(
+            "My named project",
+            crate::db::RemoteWorkspace {
+                host_key: "host-a".into(),
+                path: "/srv/work".into(),
+            },
+        )
+        .unwrap();
+    let path = group.primary_path;
     let session = handle_request(
         state.clone(),
         "session.create",
@@ -273,23 +279,31 @@ async fn remote_group_binding_names_and_memory_survive_reopen() {
     .await
     .unwrap();
     assert!(memory.to_string().contains("Preserve contracts"));
-    let duplicate = handle_request(
-        reloaded.clone(),
-        "project.group.createRemote",
-        json!({"name":"Other name","remote":{"hostKey":"host-a","path":"/srv/work"}}),
-        tx.clone(),
-    )
-    .await;
+    let duplicate = reloaded
+        .lock()
+        .await
+        .db
+        .create_remote_project_group(
+            "Other name",
+            crate::db::RemoteWorkspace {
+                host_key: "host-a".into(),
+                path: "/srv/work".into(),
+            },
+        );
     assert!(duplicate.is_err());
-    let other_host = handle_request(
-        reloaded.clone(),
-        "project.group.createRemote",
-        json!({"name":"Other host","remote":{"hostKey":"host-b","path":"/srv/work"}}),
-        tx.clone(),
-    )
-    .await
-    .unwrap();
-    assert_ne!(other_host["group"]["primaryPath"], path);
+    let other_host = reloaded
+        .lock()
+        .await
+        .db
+        .create_remote_project_group(
+            "Other host",
+            crate::db::RemoteWorkspace {
+                host_key: "host-b".into(),
+                path: "/srv/work".into(),
+            },
+        )
+        .unwrap();
+    assert_ne!(other_host.primary_path, path);
 }
 
 #[tokio::test]

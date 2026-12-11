@@ -21,7 +21,7 @@ export function normalizeMode(value: unknown, fallback: Mode = "agent"): Mode {
 }
 
 /** Builtin-only normalization for surfaces that have no custom modes
- * (scheduled tasks, RACP remote sessions, settings default mode). */
+ * (scheduled tasks, settings default mode). */
 export function normalizeBuiltinMode(value: unknown, fallback: BuiltinMode = "agent"): BuiltinMode {
   const mode = normalizeMode(value, fallback);
   return mode === "agent" || mode === "plan" || mode === "goal" ? (mode as BuiltinMode) : fallback;

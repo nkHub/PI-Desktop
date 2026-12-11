@@ -6,7 +6,7 @@ import { Badge, Button, Panel } from "../../../components/ui";
 import { Markdown } from "../../../components/Markdown";
 import { useAppStore } from "../../../stores/app-store";
 import { preferredFileWorkPanelTab } from "../../../lib/work-panel-tabs";
-import { isRemoteSession, sessionAllows } from "../../../lib/remote-session-safety";
+import { sessionAllows } from "../../../lib/session-safety";
 import { useSlotSessionId } from "../../../plugins/renderer-slots/use-slots";
 import { disclosureKey, useAutomaticDisclosure } from "./disclosure";
 import { useMessageRevealRequest } from "./shared";
@@ -29,8 +29,8 @@ export function PlanHistoryCard({ message, proposal, onUserInteraction }: {
   const remoteReadAllowed = useAppStore((state) => {
     if (!sessionId) return false;
     const session = state.sessions.find((item) => item.id === sessionId);
-    const remote = session ? isRemoteSession(session) : sessionId.startsWith("remote:");
-    return remote && sessionAllows(session ?? (sessionId.startsWith("remote:") ? { id: sessionId } : undefined), "canReadWorkspace");
+    const remote = !session && sessionId.startsWith("remote:");
+    return remote;
   });
   const artifactViewAllowed = localToolsAllowed || remoteReadAllowed;
   const path = proposal.artifact?.relativePath;

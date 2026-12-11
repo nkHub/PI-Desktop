@@ -88,12 +88,10 @@ test("session/project switching while lookup is in flight discards the result", 
     }
   }
 });
-test("unknown legacy delegate provenance and remote workspaces are disabled", async () => {
+test("unknown legacy delegate provenance is disabled", async () => {
   const f = fixture(); delete f.file.root; f.file.entries[0].message.parentToolCallId = "task";
   assert.equal(f.hook().canOpenFile, false); await f.hook().openFile("external");
   assert.deepEqual(f.calls.opened, []);
-  f.file.root = "D:/project"; f.state.workspace.remote = {};
-  assert.equal(f.hook().canOpenFile, false);
 });
 test("Windows review roots become canonical file references before authorized lookup", async () => {
   const cases = [

@@ -4,7 +4,6 @@ import {
   type SessionCollaborationListItem,
   type SessionSummary,
 } from "@pi-desktop/shared";
-import { isRemoteSession } from "./remote-session-safety.ts";
 import { normalizeProjectPath, sessionArchived, sessionPinned } from "./sidebar-session-groups.ts";
 import type { SessionMeta } from "./sidebar-preferences";
 
@@ -25,7 +24,7 @@ export function eligibleCollaborationSessionIds(
   if (!optedIn.length) return eligible;
   for (const list of lists) {
     for (const session of list) {
-      if (eligible.has(session.id) || isRemoteSession(session) ||
+      if (eligible.has(session.id) ||
           session.source === "pi-native" || session.id.startsWith("native-pi:") ||
           sessionPinned(session, meta[session.id]) || sessionArchived(session, meta[session.id])) continue;
       const path = normalizeProjectPath(session.projectPath);

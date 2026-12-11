@@ -10,7 +10,7 @@ const module = { exports: {} };
 const imports = {
   electron: { shell: {} }, "node:fs": {}, "node:path": {},
   "@pi-desktop/shared": { IPC, ErrorCodes, isModeId }, "../importers": {},
-  "../services/session-collaboration": {}, "../bootstrap/remote-hosts.js": {},
+  "../services/session-collaboration": {},
   "../services/session-search": {},
 };
 new Function("require", "exports", "module", ts.transpileModule(source, {

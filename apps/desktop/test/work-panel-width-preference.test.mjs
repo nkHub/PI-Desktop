@@ -22,7 +22,7 @@ function loadSlice() {
   });
   const imports = {
     "../../lib/api": { api: {} },
-    "../../lib/remote-session-safety": { isRemoteSession: () => false },
+    "../../lib/session-safety": { sessionAllows: () => true },
     "../../lib/work-panel-tabs": workPanelTabs,
     "../../lib/project-file-manager-tab": fileManagerDefaults,
     "../../lib/project-plugin-view-carry": projectPluginViewCarry,

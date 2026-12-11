@@ -61,7 +61,6 @@ test("only the current editable local Plan checkpoint can be revised", async t =
     [undefined, plan, plan],
     [{ ...session, mode: "agent" }, plan, plan],
     [{ ...session, source: "pi-native" }, plan, plan],
-    [{ ...session, source: "remote" }, plan, plan],
     [{ ...session, capabilities: { canPrompt: false } }, plan, plan],
     [session, { ...plan, kind: "goal" }, plan],
     [session, { ...plan, status: "approved" }, plan],
