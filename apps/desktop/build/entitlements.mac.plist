@@ -16,5 +16,11 @@
          `ui.microphone` (ADR 0257). Host speech v1 does not capture. -->
     <key>com.apple.security.device.audio-input</key>
     <true/>
+    <!-- Font enumeration runs `osascript` (JXA + CoreText) for a fast answer.
+         Under Hardened Runtime the AppleEvent is attributed to this process, so
+         without this entitlement the call is blocked and every launch falls
+         back to the seconds-long `system_profiler` path. -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
   </dict>
 </plist>
