@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Policy-Sync: 2026-11-24.1
+Policy-Sync: 2026-12-16.1
 
 Instructions for Claude Code CLI and Claude Cowork on PI-Desktop.
 
@@ -30,52 +30,48 @@ Reply to the user in the language they used (Chinese request → Chinese answer,
 
 ## Hard rules (do not negotiate)
 
-### Worktree isolation
+### Working in the primary checkout
 
-Every request uses:
+Implement in the primary checkout (`pi-desktop`) unless the user explicitly
+asks for a separate worktree:
 
 ```text
-1 request = 1 branch + 1 dedicated worktree
+1 request = 1 branch
 ```
 
-- Never develop on `main` or in the primary checkout.
+- Never develop directly on `main`.
 - Never merge unvalidated task code into local `main`.
-- Never reuse, modify, or delete another agent's branch or worktree.
-- Never discard unrelated work in the primary checkout.
-- Resolve conflicts only inside your own task worktree.
+- Never reuse another agent's branch or delete it without the user asking.
+- Never discard unrelated work in the checkout.
+- Resolve conflicts in the checkout that holds the task branch.
 
-Create the worktree from current remote `main`:
+Start from the current checkout; if it already carries the user's task
+branch, stay on it and work there.
 
 ```bash
+git status --short
 git fetch origin main
-git worktree add \
-  -b <type>/<short-description> \
-  <worktree-path> \
-  origin/main
-cd <worktree-path>
+git switch -c <type>/<short-description> origin/main
 ```
-
-Suggested worktree path: `../PI-Desktop-worktrees/<short-description>`.
 
 Branch names: `feat/...`, `fix/...`, `docs/...`, `refactor/...`, `chore/...`.
 
 ### Delivery order (code-bearing changes)
 
 ```text
-1. branch + worktree from origin/main
-2. implement in the worktree
+1. task branch in the primary checkout from origin/main
+2. implement on the task branch
 3. targeted static/unit/integration checks
 4. review the full diff
 5. commit
 6. fetch + rebase/refresh against latest origin/main (private branch)
-7. resolve conflicts in the worktree
-8. task-candidate E2E in the same worktree
+7. resolve conflicts in the task checkout
+8. task-candidate E2E on the task branch
 9. push branch
 10. open/update PR
 11. PR integration validation
 12. merge into remote main through repository gates
 13. synchronize local main
-14. remove your worktree and merged local branch
 ```
 
 Do **not** insert `merge task → local main` between refresh and task-candidate E2E. The task branch itself is the local integration candidate after incorporating latest `origin/main`. Do not open or update a PR that is behind `origin/main`. Run `pnpm check:pr-base` before opening or updating a PR.
@@ -92,36 +88,14 @@ Environment:
 
 If a required suite cannot run, report `NOT RUN` with reason, alternative validation, and remaining risk. Never report a skipped command as passing.
 
-### E2E environment reuse
+### E2E environment
 
-Task-candidate E2E uses the host development environment already provisioned
-in the primary checkout. Reuse its Node/pnpm toolchain, compatible
-`node_modules`, Electron, Rust/Cargo targets, stores, caches, and ignored
-configuration by reference or link when needed.
-
-Never run `pnpm install` or `npm install`, or create a second dependency or
-runtime environment, solely for E2E. Keep temporary profiles, data, sockets,
-ports, logs, and artifacts isolated. Install or rebuild only for missing or
-incompatible host dependencies, and record the reason; clean CI/release
-runners may install from lockfiles.
-
-### Shared install teardown
-
-A worktree that shares the primary checkout's `node_modules` also shares its
-pnpm bin shims. Shims written from inside the worktree record absolute
-worktree paths, so removing the worktree breaks `tsc`, `electron`, `vitest`,
-and `electron-builder` in the primary checkout.
-
-Before `git worktree remove`, verify no shim still references a worktree:
-
-```bash
-grep -h "worktrees/" node_modules/.bin/* apps/*/node_modules/.bin/* \
-  packages/*/node_modules/.bin/* | grep -v "^# cmd-shim-target="
-```
-
-It must print nothing. Rewrite offenders back to the primary checkout path
-and confirm `tsc --version` / `electron --version` run. Never delete the
-worktree first and leave dangling shims behind.
+Use the checkout's own Node/pnpm toolchain, compatible `node_modules`,
+Electron, and Rust/Cargo targets. Never run `pnpm install` or `npm install`,
+or create a second dependency or runtime environment, solely for E2E. Keep
+temporary profiles, data, sockets, ports, logs, and artifacts isolated.
+Install or rebuild only for missing or incompatible dependencies, and record
+the reason; clean CI/release runners may install from lockfiles.
 
 ### Architecture (frozen)
 
@@ -298,7 +272,7 @@ Docs-only changes: review rendered Markdown and `git diff --check`; no runtime t
 
 Before editing:
 
-1. Confirm you are (or will create) a dedicated worktree — not the primary checkout, not `main`.
+1. Work in the primary checkout on the task branch — never directly on `main`.
 2. Identify observable behavior, persistence, protocol, security, and architecture impact.
 3. Read the relevant spec/ADR and list the validation you will run.
 4. For a linked issue, verify the claim against current code first. For a linked PR, preserve a sound direction; do not force-push contributor branches.

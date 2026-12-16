@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Policy-Sync: 2026-11-24.1
+Policy-Sync: 2026-12-16.1
 
 Mandatory rules for AI coding agents working in PI-Desktop.
 
@@ -76,8 +76,8 @@ workflow. Domain specifications remain authoritative for product
 behavior, architecture, protocol contracts, persistence semantics,
 security boundaries, and acceptance criteria.
 
-If a delivery document conflicts with the branch / worktree / integration
-/ E2E workflow defined in this file:
+If a delivery document conflicts with the branch / integration / E2E
+workflow defined in this file:
 
 1. do not silently choose one
 2. treat the conflict as documentation drift
@@ -193,82 +193,52 @@ or security boundary requires an ADR.
 
 ---
 
-## 5. Multi-Agent Isolation Is Mandatory
+## 5. Working in the Primary Checkout
 
 Assume multiple agents work concurrently.
 
-Every development request uses:
+Implement in the primary checkout (`pi-desktop`) unless the user explicitly
+asks for a separate worktree:
 
 ```text
-1 request = 1 branch + 1 dedicated worktree
+1 request = 1 branch
 ```
 
-The primary checkout and local `main` are coordination surfaces, not
-development workspaces.
+The checkout's current branch is the task branch. Do not create extra
+worktrees by default.
 
 ### Never
 
 * develop directly on `main`
-* develop in the primary checkout
 * merge unvalidated task code into local `main`
 * use local `main` as a temporary integration branch
-* reuse another task's worktree
-* modify another agent's branch
-* delete another agent's branch or worktree
+* reuse another agent's branch
+* delete another agent's branch without the user asking
 * reset or discard unrelated work
 * include unrelated changes in your task
-* depend on uncommitted work from another worktree
 
-### Start from current `main`
+### Start from the current checkout
 
 ```bash
+git status --short
 git fetch origin main
-
-git worktree add \
-  -b <type>/<short-description> \
-  <worktree-path> \
-  origin/main
-
-cd <worktree-path>
+git switch -c <type>/<short-description> origin/main
 ```
 
-All implementation, targeted validation, conflict resolution, and
-task-candidate E2E happen inside the task's dedicated worktree.
+If the checkout already carries the user's task branch, stay on it and work
+there. All implementation, targeted validation, conflict resolution, and
+task-candidate E2E happen in the checkout that holds the task branch.
 
-### E2E environment reuse
+### E2E environment
 
-Task-candidate E2E runs from the dedicated request worktree but reuses the
-host development environment already provisioned in the primary checkout.
-Reuse the host Node/pnpm toolchain, compatible `node_modules`, Electron,
-Rust/Cargo targets, package-manager stores, build caches, and ignored local
-configuration by reference or link when needed.
-
-Do not run `pnpm install`, `npm install`, or create a second dependency or
-runtime environment solely to execute E2E. Keep only mutable test state
-(temporary profiles, data directories, sockets, ports, logs, and artifacts)
-isolated to the request worktree or its scratch directory. Install or rebuild
-dependencies only when the host environment is missing or incompatible, and
-record that reason. Clean CI and release runners may install from lockfiles.
-
-### Shared install teardown
-
-A worktree that shares the primary checkout's `node_modules` also shares
-its pnpm bin shims. Shims written from inside the worktree record absolute
-worktree paths, so removing the worktree silently breaks `tsc`, `electron`,
-`vitest`, `electron-builder`, and every other package script in the primary
-checkout.
-
-Before removing a worktree, confirm no shim still references one:
-
-```bash
-grep -h "worktrees/" node_modules/.bin/* apps/*/node_modules/.bin/* \
-  packages/*/node_modules/.bin/* | grep -v "^# cmd-shim-target="
-```
-
-The command must print nothing. If it does, rewrite the offending shims
-back to the primary checkout path, then verify `tsc --version` and
-`electron --version` actually run. Never delete the worktree first and
-leave the shared shims dangling.
+Use the checkout's own Node/pnpm toolchain, compatible `node_modules`,
+Electron, and Rust/Cargo targets. Do not run `pnpm install`, `npm install`,
+or create a second dependency or runtime environment solely to execute E2E.
+Keep only mutable test state (temporary profiles, data directories, sockets,
+ports, logs, and artifacts) isolated to the scratch directory or test path.
+Install or rebuild dependencies only when the environment is missing or
+incompatible, and record that reason. Clean CI and release runners may
+install from lockfiles.
 
 ### Before candidate validation
 
@@ -285,8 +255,8 @@ If the branch has already been shared and rewriting history would be
 unsafe, do not force-push merely to rebase. Use a non-destructive
 integration strategy or rely on the PR integration candidate per § 16.
 
-Resolve conflicts inside your own worktree. Never resolve task conflicts
-by modifying the primary checkout.
+Resolve conflicts inside the task checkout. Do not touch unrelated work in
+the checkout while resolving them.
 
 ### Before opening or updating a PR
 
@@ -299,28 +269,27 @@ git merge-base --is-ancestor origin/main HEAD
 pnpm check:pr-base
 ```
 
-If that fails, refresh in the task worktree (`git rebase origin/main` on
-a private branch; a non-destructive merge when rewriting history would
-be unsafe), then re-run the check. Do not open or update a PR that is
+If that fails, refresh the task branch (`git rebase origin/main` on a
+private branch; a non-destructive merge when rewriting history would be
+unsafe), then re-run the check. Do not open or update a PR that is
 behind `origin/main`.
 
 ### Fixed delivery order
 
 ```text
-1. create dedicated branch + worktree from current origin/main
-2. implement in the request worktree
+1. create the task branch in the primary checkout from current origin/main
+2. implement on the task branch
 3. run targeted static/unit/integration checks
 4. review the task diff
 5. commit the task
 6. refresh the task branch against latest origin/main (`pnpm check:pr-base`)
-7. resolve conflicts inside the task worktree
-8. run required task-candidate E2E in the task worktree
+7. resolve conflicts in the task checkout
+8. run required task-candidate E2E on the task branch
 9. push the request branch
 10. open/update the PR/MR
 11. validate the PR integration candidate
 12. merge into remote main through repository gates
 13. synchronize local main
-14. remove the worktree and merged local branch
 ```
 
 Do not insert `merge task → local main` between steps 6 and 8. The task
@@ -843,8 +812,8 @@ Task Candidate Validation
 PR Integration Validation
 ```
 
-Task Candidate Validation runs in the request worktree after the
-request branch incorporates the latest available `origin/main`.
+Task Candidate Validation runs on the task branch after it incorporates the
+latest available `origin/main`.
 
 PR Integration Validation verifies the actual code that is about to
 land, using:
@@ -898,7 +867,7 @@ git fetch origin main
 git rebase origin/main
 ```
 
-then E2E from the same task worktree.
+then E2E on the task branch.
 
 Record:
 

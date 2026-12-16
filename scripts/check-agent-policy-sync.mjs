@@ -57,10 +57,6 @@ const claude = claudeRaw ? normalize(claudeRaw) : "";
 /** @type {{ id: string, anyOf: string[] }[]} */
 const REQUIRED_ANCHORS = [
   {
-    id: "worktree-isolation",
-    anyOf: ["1 request = 1 branch + 1 dedicated worktree"],
-  },
-  {
     id: "never-develop-on-main",
     anyOf: [
       "never develop on `main`",
