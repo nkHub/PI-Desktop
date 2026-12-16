@@ -439,6 +439,7 @@ git history.
 | 0350 | [Remove cloud config sync](0350-remove-cloud-config-sync.md) | Accepted (D693; supersedes ADR 0300 / 0301 / 0303 and the S3-only configuration backup/sync decision) |
 | 0351 | [Remote hosts, RACP, and the headless pi-host are removed](0351-remove-remote-hosts.md) | Accepted (D694; supersedes ADRs 0205 / 0285 / 0286 / 0292 / 0293 / 0326 / 0327, `local-agent-remote-workspace-tools`, `remote-provider-import`, `remote-project-home-workflow`, `plugin-remote-workspace-reads`) |
 | 0352 | [The vendored file manager declares context cards and link opening](0352-vendored-file-manager-declares-context-cards-and-link-opening.md) | Accepted (amends ADR 0241 §2) |
+| 0353 | [Bind delegated scratch writes to the current session](0353-explicit-delegated-scratch-writes.md) | Accepted |
 | composer-local-file-references | [Pasted local files are live references](composer-local-file-references.md) | Accepted (issue #2314) |
 | chinese-docs-entry-points-only | [Chinese documentation keeps entry points only](chinese-docs-entry-points-only.md) | Accepted; amends ADR 0079 |
 | windows-native-snap-without-frame-insets | [Restore Windows snapping without Electron frame insets](windows-native-snap-without-frame-insets.md) | Accepted (issue #2330; amends ADR 0317) |

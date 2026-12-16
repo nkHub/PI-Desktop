@@ -1,11 +1,9 @@
 import { currentWorkPanelContext } from "./work-panel-slice";
 import { receiveFileManagerEntry } from "../../lib/project-file-manager-tab";
 import { rememberModelInList, saveRecentModels } from "../../lib/recent-models";
-import type {
-  AppNotification,
-  SessionSummary,
-} from "@pi-desktop/shared";
+import type { AppNotification } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
+import { reconcileSessionList } from "../helpers/store-helpers";
 import { latestSessionOutcomes } from "../../lib/sidebar-session-status";
 import type { AppState } from "../app-state";
 import { providerModelRetryDelayMs, type CatalogRuntime } from "../runtime/catalog-runtime";
@@ -15,10 +13,6 @@ import type { StoreAccess } from "./types";
 export type CatalogSliceDependencies = StoreAccess & {
   catalogRuntime: CatalogRuntime;
   sessionRuntime: SessionRuntime;
-  decorateSessions: (
-    sessions: SessionSummary[],
-    meta: AppState["sessionMeta"],
-  ) => SessionSummary[];
   withoutRecordKey: <T>(record: Record<string, T>, key: string) => Record<string, T>;
 };
 
@@ -27,7 +21,6 @@ export function createCatalogSlice({
   set,
   catalogRuntime,
   sessionRuntime,
-  decorateSessions,
   withoutRecordKey,
 }: CatalogSliceDependencies): Pick<
   AppState,
@@ -65,20 +58,14 @@ export function createCatalogSlice({
         api.getOnboarding(),
       ]);
       if (generation !== catalogRuntime.providerGeneration()) return;
-      set((state) => {
-        const next = [...sessions.sessions];
-        const active = state.sessions.find(session => session.id === state.activeSessionId);
-        if (active && !next.some(session => session.id === active.id)) {
-          next.push(active);
-        }
-        return {
-          providers: providers.providers,
-          providerModels: {},
-          sessions: decorateSessions(next, state.sessionMeta),
-          settings,
-          onboarding,
-        };
-      });
+      set(state => ({
+        providers: providers.providers,
+        providerModels: {},
+        sessions: reconcileSessionList(sessions.sessions, state),
+        settings,
+        onboarding,
+      }));
+      if (get().ready) get().scanSessionAutoArchive({ runningSessionIds: sessions.runningSessionIds });
     },
 
     loadProviderModels: async (providerId) => {

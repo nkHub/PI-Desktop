@@ -104,6 +104,7 @@ function rendererApi(invoke) {
     "./plan-history": load("../src/lib/plan-history.ts", {}),
     "./plugin-view-api": load("../src/lib/plugin-view-api.ts", { "@pi-desktop/shared": shared }),
     "./session-safety": load("../src/lib/session-safety.ts", {}),
+    "./session-auto-archive.ts": load("../src/lib/session-auto-archive.ts", {}),
     // Pure resolver for the recent-session preferences: no IPC surface.
     "./sidebar-recent-sessions-settings.ts": load(
       "../src/lib/sidebar-recent-sessions-settings.ts",

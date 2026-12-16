@@ -35,7 +35,6 @@ test("icon-only actions expose localized hover tooltips", () => {
     ["components/settings/SubagentEditorSheet.tsx", "common.close"],
     ["components/extensions/ScopeControl.tsx", "common.close"],
     ["components/settings/AgentCapabilityLayout.tsx", "settings.clearSearch"],
-    ["components/Sidebar.tsx", "nav.sessionActions"],
     ["components/Sidebar.tsx", "project.openActions"],
     ["components/Sidebar.tsx", "nav.sortSessions"],
     ["components/workpanel/FilesTab.tsx", "panel.files.back"],
@@ -43,6 +42,9 @@ test("icon-only actions expose localized hover tooltips", () => {
   ]) {
     assertLocalizedIconTooltip(relativePath, key);
   }
+  const row = source("components/SidebarSessionRow.tsx");
+  assert.match(row, /const menuLabel = t\("nav\.sessionActions"/);
+  assert.match(row, /tooltip=\{menuLabel\}\s+ariaLabel=\{menuLabel\}/);
   assert.match(uiSource, /const showTimerRef = useRef<number \| null>\(null\)/);
   assert.match(uiSource, /const hideTimerRef = useRef<number \| null>\(null\)/);
   assert.match(uiSource, /\}, \[active, delayMs, hideDelayMs\]\);/);
