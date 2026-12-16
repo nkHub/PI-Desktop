@@ -324,6 +324,7 @@ git history.
 | 0250 | [Structured, bounded, and redacted process logs](0250-structured-bounded-redacted-process-logs.md) | Accepted for implementation |
 | 0262 | [Chat file references complete in main and open in the file view](0262-chat-file-refs-open-in-the-file-view.md) | Accepted (amends ADR 0163 / ADR 0241) |
 | plugin-view-open-request-identity | [Identify explicit plugin view open requests](plugin-view-open-request-identity.md) | Accepted (amends ADR 0262) |
+| positioned-chat-files-in-file-manager | [Open positioned conversation files in File Manager](positioned-chat-files-in-file-manager.md) | Accepted (amends ADR 0262) |
 | 0263 | [Expose a project's folder roots and complete references across them](0263-project-folder-roots-for-plugin-views.md) | Accepted (amends ADR 0262; ADR 0249 §5) |
 | 0264 | [Host-mediated file actions follow the folder a view is browsing](0264-host-mediated-actions-follow-the-browsed-folder.md) | Accepted (amends ADR 0263; ADR 0249 §5) |
 | active-turn-steering | Bind Composer steering to the active durable turn | Accepted (active-turn-steering; issue #164) |
@@ -437,6 +438,7 @@ git history.
 | 0349 | [Remove in-app update delivery](0349-remove-in-app-update-delivery.md) | Accepted (D692; supersedes ADR 0022; amends ADR 0289 decision 5) |
 | 0350 | [Remove cloud config sync](0350-remove-cloud-config-sync.md) | Accepted (D693; supersedes ADR 0300 / 0301 / 0303 and the S3-only configuration backup/sync decision) |
 | 0351 | [Remote hosts, RACP, and the headless pi-host are removed](0351-remove-remote-hosts.md) | Accepted (D694; supersedes ADRs 0205 / 0285 / 0286 / 0292 / 0293 / 0326 / 0327, `local-agent-remote-workspace-tools`, `remote-provider-import`, `remote-project-home-workflow`, `plugin-remote-workspace-reads`) |
+| 0352 | [The vendored file manager declares context cards and link opening](0352-vendored-file-manager-declares-context-cards-and-link-opening.md) | Accepted (amends ADR 0241 §2) |
 | composer-local-file-references | [Pasted local files are live references](composer-local-file-references.md) | Accepted (issue #2314) |
 | chinese-docs-entry-points-only | [Chinese documentation keeps entry points only](chinese-docs-entry-points-only.md) | Accepted; amends ADR 0079 |
 | windows-native-snap-without-frame-insets | [Restore Windows snapping without Electron frame insets](windows-native-snap-without-frame-insets.md) | Accepted (issue #2330; amends ADR 0317) |
@@ -445,6 +447,8 @@ git history.
 | plugin-view-placement-and-scope | [Plugin views declare placement and scope](plugin-view-placement-and-scope.md) | Accepted (issue #2472; extends 0104) |
 | opt-in-background-job-continuation | [Opt-in background job continuation](opt-in-background-job-continuation.md) | Proposed (#2143) |
 | plugin-turn-observation-model-context-and-suggestion-targets | [Publish turn observations, scoped model context, and Composer suggestion targets](plugin-turn-observation-model-context-and-suggestion-targets.md) | Accepted (#2470) |
+| browser-idle-page-release | [Release Browser pages that sit hidden and idle](browser-idle-page-release.md) | Accepted (issue #2798; amends retained-browser-pages-per-tab and browser-background-lifecycle) |
 
 | bounded-session-context-restoration | [Bounded session context restoration](bounded-session-context-restoration.md) | Accepted |
 | project-instruction-updates | [Deliver mid-session project instructions with tool results](project-instruction-updates.md) | Accepted (#2795; amends 0037) |
+| task-thinking-override | [Per-delegation thinking override on Task](task-thinking-override.md) | Accepted |

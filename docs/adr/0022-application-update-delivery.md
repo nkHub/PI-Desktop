@@ -2,7 +2,7 @@
 
 - Status: Superseded by [ADR 0349](0349-remove-in-app-update-delivery.md)
 - Date: 2026-07-26
-- Related: D010, D078, D120, D126, D164, D450, D603, D628, ADR 0021, ADR 0197, ADR 0289
+- Related: D010, D078, D120, D126, D164, D450, D603, D628, D692, ADR 0021, ADR 0197, ADR 0289
 
 ## Context
 
@@ -20,9 +20,17 @@ feed URL. Development builds keep updates disabled. Packaged macOS, Windows NSIS
 and Linux AppImage download and install in-app, while deb/rpm Linux and Windows
 ZIP builds (`piDistribution = "zip"`) use notify-and-link so an NSIS installer
 cannot replace a no-install run; legacy portable executables stay manual when
-`PORTABLE_EXECUTABLE_FILE` is present. The updater always sets
-`allowPrerelease = false`, because electron-updater would otherwise pin a
-prerelease install to its custom channel and never offer a newer stable release.
+`PORTABLE_EXECUTABLE_FILE` is present. Discovery follows a persisted release
+channel instead of one hard-coded prerelease rule: `stable` keeps
+`allowPrerelease = false` and GitHub's latest published release, because
+electron-updater would otherwise pin a prerelease install to its custom channel
+and never offer a newer stable release. `beta` sets `allowPrerelease = true` with
+an explicit `beta` provider channel — the provider needs one, and it falls back
+to the release's `latest*.yml` feed — so preview builds reach the app without
+leaving it. Both channels force `allowDowngrade = false`, because
+electron-updater's `channel` setter enables downgrades and Host data does not
+migrate backwards. `stable` remains the default and the effective channel for
+every install that never chose one.
 Checks run after startup and periodically: automatic failures stay ambient, while
 explicit checks surface status and errors through the menu and Settings → Info,
 and a downloaded update stays actionable until install or normal shutdown.
@@ -49,12 +57,12 @@ removes the legacy directory only when empty. D628 adds a persisted per-install
 from portable configuration sync, plus a persisted banner dismissal that cancels
 the download and install-on-quit for that version. D364 keeps the ambient banner
 consistent with that stored state.
-
 ## Consequences
 
 - Update state is process-owned and identical across the menu, Settings, and the
   banner; the sandboxed renderer cannot redirect traffic or install packages.
 - NSIS, AppImage, and packaged macOS update in-app from published tag feeds; deb
   and ZIP users install from the release page after extracting the archive.
-- Prerelease installs graduate to stable through the latest feed; rollback,
-  staged rollout, and a dedicated RC channel remain operational follow-ups.
+- Prerelease installs graduate to stable through the latest feed, and the beta
+  channel offers the newest published release; rollback and staged rollout
+  remain operational follow-ups.

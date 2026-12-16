@@ -12,6 +12,8 @@ import "../../src/styles/prose.css";
 
 const previewStyle = {
   "--font-sans": '"Courier New", monospace',
+  // Diagrams follow the reading surface's family (--font-reply).
+  "--font-reply": '"Courier New", monospace',
 };
 
 const i18n = createInstance();

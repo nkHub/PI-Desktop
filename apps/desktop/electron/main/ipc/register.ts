@@ -29,7 +29,9 @@ import { registerSessionIpc } from "./session-ipc";
 import { registerSettingsIpc } from "./settings-ipc";
 import { registerSidebarCollaborationIpc } from "./sidebar-collaboration-ipc";
 import { registerStorageIpc } from "../storage/ipc";
+import { registerBrowserCookiesIpc } from "../browser-cookies/ipc";
 import { registerBackgroundTasksIpc } from "./background-tasks-ipc";
+import { registerGoalsIpc } from "./goals-ipc";
 import { registerSkillsIpc } from "./skills-ipc";
 import { registerAgentImportIpc } from "./agent-import-ipc";
 import { fetchSkillMarketDocument, searchSkillMarket } from "../skill-market-catalog";
@@ -252,6 +254,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     safeOpenExternal,
   });
   registerStorageIpc({ registrar, getMainWindow, restart: dependencies.restartForStorage });
+  registerBrowserCookiesIpc({ registrar, getHost });
   registerNotificationIpc({
     registrar,
     getHost,
@@ -302,11 +305,18 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     applyPreventScreenSleep,
     applyKeepAwakeWhileRunning,
     applyForegroundCacheWarming,
+
     resolveEffectiveCommandShell,
   });
   registerBackgroundTasksIpc({
     registrar,
     getHost,
+  });
+  // The Host returns the authoritative continuation decision after Goal resume.
+  registerGoalsIpc({
+    registrar,
+    getHost,
+    continueRun: (sessionId) => dependencies.modeServices.runs.continueResumedGoal(sessionId),
   });
   const invalidateCacheWarming = async () => {
     await getSidecar()?.call("agent.invalidateCacheWarming", { all: true }).catch(() => undefined);

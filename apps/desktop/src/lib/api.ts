@@ -5,6 +5,7 @@ type ClipboardDirectoryPaste = {
 };
 import { createPluginViewApi } from "./plugin-view-api";
 import { projectPlanHistory } from "./plan-history";
+import { normalizeRecentSessionsPreferences } from "./sidebar-recent-sessions-settings.ts";
 import type {
   ScheduledTaskRun,
   ActivationScope,
@@ -142,6 +143,9 @@ import type {
   TrustedExtensionUiPromptResponse,
   SessionTodoSnapshot,
   StorageInfo,
+  BrowserCookieImportRequest,
+  BrowserCookieImportResult,
+  BrowserCookieImportStatus,
 } from "@pi-desktop/shared";
 import {
   defaultCommandShellForPlatform,
@@ -157,6 +161,7 @@ import {
   radialMenuWriteError,
   sidebarModulesWriteError,
   resolveFontScale,
+  resolveFontScaleReply,
   normalizeChatContentMaxWidth,
   validateNetworkPolicy,
   validateNetworkProxy,
@@ -422,6 +427,14 @@ function isTranscriptDisplayModeValue(value: unknown): value is TranscriptDispla
   return value === "flat" || value === "command-first" || value === "fully-folded";
 }
 
+/**
+ * A font stack is stored as free text. Only a string can be applied, so any
+ * other type reads as the built-in stack rather than failing the settings read.
+ */
+function normalizeFontStack(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 export function normalizeSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
@@ -436,6 +449,9 @@ export function normalizeSettings(settings: AppSettings): AppSettings {
     autoCollapseSettledGroups: settings.autoCollapseSettledGroups !== false,
     autoCollapseThinking: settings.autoCollapseThinking !== false,
     sessionContextDefaultOpen: settings.sessionContextDefaultOpen !== false,
+    // Sidebar Recent-sessions preferences, shared with the main process. An
+    // unusable persisted value reads as the shipped default (#2714, #2811).
+    ...normalizeRecentSessionsPreferences(settings),
     // The default mode stays a builtin; user modes are chosen per session.
     defaultMode: normalizeBuiltinMode((settings as { defaultMode?: unknown }).defaultMode),
     infiniteProviderRetry:
@@ -452,6 +468,17 @@ export function normalizeSettings(settings: AppSettings): AppSettings {
       (settings as { largePasteThreshold?: unknown }).largePasteThreshold,
     ),
     fontScale: resolveFontScale(settings),
+    // Only an explicit body scale is written back: absent means "inherit the
+    // interface scale", and materializing the inherited number here would cut
+    // that link the next time the interface scale changes.
+    fontScaleReply:
+      settings.fontScaleReply === undefined
+        ? undefined
+        : resolveFontScaleReply(settings),
+    // A font stack is free text; an unknown type (a hand-edited or older
+    // settings file) reads as the built-in stack instead of failing the read.
+    codeFontFamily: normalizeFontStack(settings.codeFontFamily),
+    replyFontFamily: normalizeFontStack(settings.replyFontFamily),
     radialMenu: normalizeRadialMenuPreferences(settings.radialMenu),
     sidebarModules: normalizeSidebarModulePreferences(settings.sidebarModules),
     networkProxy: normalizeNetworkProxy(
@@ -529,6 +556,9 @@ export function validateSettingsWrite(settings: AppSettings): AppSettings {
     defaultCommandShell?: unknown;
     largePasteThreshold?: unknown;
     fontScale?: unknown;
+    fontScaleReply?: unknown;
+    codeFontFamily?: unknown;
+    replyFontFamily?: unknown;
     chatContentMaxWidth?: unknown;
     infiniteProviderRetry?: unknown;
     jevEnabled?: unknown;
@@ -563,6 +593,33 @@ export function validateSettingsWrite(settings: AppSettings): AppSettings {
     resolveFontScale({ fontScale: value.fontScale }) !== value.fontScale
   ) {
     throw Object.assign(new Error("fontScale is invalid"), {
+      errorCode: "INVALID_PARAMS",
+    });
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(value, "codeFontFamily") &&
+    value.codeFontFamily !== undefined &&
+    typeof value.codeFontFamily !== "string"
+  ) {
+    throw Object.assign(new Error("codeFontFamily is invalid"), {
+      errorCode: "INVALID_PARAMS",
+    });
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(value, "replyFontFamily") &&
+    value.replyFontFamily !== undefined &&
+    typeof value.replyFontFamily !== "string"
+  ) {
+    throw Object.assign(new Error("replyFontFamily is invalid"), {
+      errorCode: "INVALID_PARAMS",
+    });
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(value, "fontScaleReply") &&
+    value.fontScaleReply !== undefined &&
+    resolveFontScaleReply({ fontScale: value.fontScaleReply }) !== value.fontScaleReply
+  ) {
+    throw Object.assign(new Error("fontScaleReply is invalid"), {
       errorCode: "INVALID_PARAMS",
     });
   }
@@ -867,6 +924,11 @@ export const api = {
     invoke<ImportRunResult>(IPC.invoke.modelConfigImportRun, items),
   getSettings: () => invoke<AppSettings>(IPC.invoke.settingsGet).then(normalizeSettings),
   getStorageInfo: () => invoke<StorageInfo>(IPC.invoke.storageGet),
+  getBrowserCookieImportStatus: () =>
+    invoke<BrowserCookieImportStatus>(IPC.invoke.browserCookiesStatus),
+  importBrowserCookies: (input: BrowserCookieImportRequest) =>
+    invoke<BrowserCookieImportResult>(IPC.invoke.browserCookiesImport, input),
+  clearBrowserCookies: () => invoke<void>(IPC.invoke.browserCookiesClear),
   chooseStorageDirectory: () => invoke<string | null>(IPC.invoke.storageChoose),
   migrateStorage: (input: { path: string; language: string }) =>
     invoke<void>(IPC.invoke.storageMigrate, input),

@@ -49,7 +49,11 @@ window.piDesktop = {
     return () => listeners.delete(listener);
   },
   async invoke(channel, action) {
-    if (channel !== admin) return { ok: true, data: null };
+    if (channel !== admin) {
+      // The Settings page mounts the browser-cookie section; give it an unsupported status.
+      if (channel === "pi-desktop/browserCookies/status") return { ok: true, data: { supported: false, profiles: [] } };
+      return { ok: true, data: null };
+    }
     if (action.kind === "state") {
       if (++stateReads === 1) throw new Error("Desktop temporarily unavailable");
       return snapshot();
@@ -215,6 +219,7 @@ test("Desktop Settings shows a code, registers the paired device directly, and r
     platform: "browser",
     format: "esm",
     jsx: "automatic",
+    loader: { ".woff2": "file", ".woff": "file", ".ttf": "file" },
     define: { "process.env.NODE_ENV": '"production"' },
     alias: Object.fromEntries([
       ["@pi-desktop/i18n", join(root, "packages/i18n/src")],

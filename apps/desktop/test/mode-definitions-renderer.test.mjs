@@ -20,6 +20,7 @@ const modesApi = await import("../src/features/modes/modes-api.ts");
 const settingsModel = await import("../src/features/modes/modes-settings-model.ts");
 const planning = await import("../src/stores/helpers/planning-projection.ts");
 const safety = await import("../src/lib/session-safety.ts");
+const recentSettings = await import("../src/lib/sidebar-recent-sessions-settings.ts");
 const pluginViewApi = await import("../src/lib/plugin-view-api.ts");
 
 const t = (key) => `t:${key}`;
@@ -312,6 +313,7 @@ function loadApi(bridge) {
     "./plan-history": { projectPlanHistory: (messages) => messages },
     "./plugin-view-api": pluginViewApi,
     "./session-safety": safety,
+    "./sidebar-recent-sessions-settings.ts": recentSettings,
   };
   const module = { exports: {} };
   new Function("require", "exports", "module", "window", outputText)(

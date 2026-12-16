@@ -209,8 +209,8 @@
   4) Click `+` twice and verify each creates and activates a separate New
   launcher tab. Confirm its body lists Review and each in-scope plugin view
   exactly once. With 40 plugin views and long localized names, shrink the
-  window and narrow the panel: the New title stays pinned, the row list alone
-  scrolls, and 40px rows stay reachable by wheel, scrollbar, and Tab focus
+  window and narrow the panel: the panel header stays pinned, the card list
+  alone scrolls, and 46px cards stay reachable by wheel, scrollbar, and Tab focus
   (#2026). A quiet scrollbar thumb is visible before hover, its reserved
   gutter prevents label shifts, and there is no horizontal overflow or scroll
   chaining into the shell. Repeat with no explicit tab, a `+`-created New tab,
@@ -318,7 +318,7 @@
   `work-panel.test.mjs`, `plugin-work-panel-views.test.mjs`,
   `plugin-view-navigation.test.mjs`, `work-panel-tab-menu.test.mjs`);
   isolated Electron tab-menu, Browser native-menu page visibility, and close
-  geometry in `scripts/e2e-work-panel-tab-close.mjs`; launcher overflow,
+  geometry in `scripts/e2e-work-panel-tab-close.mjs`; centered cards, launcher overflow,
   native focus reveal, hit targets, and open/close user paths in
   `node scripts/e2e-work-panel-launcher-overflow.mjs`; full UI scenario Draft
 
@@ -963,7 +963,8 @@
      hero. Hover the mascot and verify that its cadence does not change.
   3. Switch the theme to dark (Settings → Appearance → Interface, or system appearance change).
   4. Re-inspect the same surfaces without reloading.
-  5. Switch back to light and re-inspect.
+  5. Switch back to light and re-inspect. In both themes, switch away from
+     the window, then focus it again with and without reduced motion.
 - **Expected**:
   - Light and dark mode render `src/assets/brand/logo-light.png` /
     `src/assets/brand/logo-dark.png`
@@ -972,7 +973,8 @@
     active theme (`home-mascot-light.gif` / `home-mascot-dark.gif`) with a
     short idle hold and a looping wave. Switching theme swaps the pair live
     without a window reload. Pointer hover does not change the cadence;
-    under reduced motion the matching still first frame remains visible.
+    window blur, document hiding and reduced motion each select the matching
+    still first frame. See `apps/desktop/test/home-mascot-user-path.test.mjs`.
   - Sizes stay stable across theme changes (sidebar 20px, hero 100px, splash
     64px), and the marks stay decorative with no click, keyboard, or focus
     behavior.
@@ -1389,8 +1391,8 @@
 - On empty chat home, the 100px `HomeMascotLogo` GIF renders above the title
   as an eight-frame waving mascot with a short idle hold. Light and dark
   themes each use a dedicated GIF and still PNG.
-- Pointer hover does not change the cadence or geometry; reduced motion shows
-  the matching still first frame. The mascot remains decorative.
+- Pointer hover keeps the cadence and geometry. Inactive windows and reduced
+  motion show the matching still first frame. The mascot remains decorative.
 - Title is 28px / weight 400; active project name uses dotted underline (1px, offset 4px).
 - Composer does not render attachment or appshot controls before their payload
   reaches pi end to end.
@@ -1507,13 +1509,38 @@
   next launch still shows no guide.
 - The chat home shows no first-run checklist.
 
-## US-UI-24b Release announcement and modal priority
-- With `RELEASE_ANNOUNCEMENT` null (default) nothing extra appears.
-- With an announcement enabled (fixture build): first launch shows the guide,
-  then the announcement (Markdown text + bundled image), then nothing.
-  Relaunch: the announcement does not reappear for the same release.
-- Press `Mod+,` while the guide or announcement is open: Settings does not
-  cover it and opens once both are closed.
+## US-UI-24b Release update cards and modal cooperation
+- With `RELEASE_UPDATE_CARDS` empty (default) nothing extra appears, and
+  Settings → About shows no release-notes group.
+- With a release that ships cards (fixture build): first launch shows the
+  startup guide first; the cards appear after the guide is closed. The card
+  group is a dialog: a scrim blocks the shell (window controls stay usable) and
+  Tab stays inside. *Up* is disabled on the first card, *Down* walks forward and
+  only becomes *Close* on the last card, and `Escape` does nothing before then.
+- Stepping to the next card swaps the content in place: the frame, rail and
+  scrim do not move, no second card peeks out, and nothing flashes.
+- Press `Mod+,` while a card is up: Settings opens, the cards step aside, and
+  closing Settings brings back the same card. A card's *Open settings* link
+  does the same and lands on the anchored row.
+- A card that links to a page or a plugin page navigates and retires the
+  stack; a credit or action link to GitHub opens the system browser.
+- Relaunch: the cards do not reappear for the same release.
+- Press `Mod+,` while the startup guide is open: Settings waits until it ends.
+- The shell stays interactive throughout: the cards never block input, never
+  loop on their own, and an unknown release id leaves the app untouched.
+
+## US-UI-24c Release-notes group in Settings → About
+- Open Settings → About: above the update-method row there is a group listing
+  each release that ships cards — version number, card count, *Open* — newest
+  first, and at most five rows. A release without cards has no row.
+- The newest entry of the shipped build is marked *Upcoming* when the registry
+  says so (0.25.0-beta.3 today).
+- Click *Open* on a row: Settings closes and that version's cards appear at
+  their first card. Walking to the last card and closing returns to the app;
+  the seeded release is not shown automatically again on the next launch.
+- Open a second row afterwards: it opens its own cards, so versions coexist.
+- Pressing *Open* twice in a row does not open two stacks and does not freeze
+  the app: the request is one id and it clears itself.
 
 ## US-UI-27 Dark destination pages
 - Force dark theme and open Plugins and Settings → Project archive.
@@ -2316,9 +2343,9 @@
   that has produced no file, URL, or review artifact, so the session's work
   panel context holds no tabs.
 - **Steps**:
-  1) Press `Cmd/Ctrl + J` and confirm the panel appears with an empty body that
-     shows the title "New" and Review plus Browser/in-scope plugin-view rows —
-     not a blank area below the title bar.
+  1) Press `Cmd/Ctrl + J` and confirm the panel body centers a vertical stack
+     of Review and in-scope plugin cards horizontally and vertically, without
+     a New heading. Check the leading monochrome icons and trailing chevrons.
   2) Tab into the available rows and confirm each takes a visible focus ring
      and that hovering a row shows only a background fill.
   3) Activate Browser or a plugin view and confirm its singleton tab is created
@@ -2328,15 +2355,17 @@
      second one.
   5) Close the view tab and confirm the panel remains open on the New launcher
      when it was the last tab; press `Cmd/Ctrl + J` again and confirm it hides.
-  6) Repeat step 1 in Chinese and in both light and dark themes, and at the
-     244px panel minimum, confirming the copy wraps rather than clipping.
+  6) Repeat step 1 in Chinese and in both light and dark themes. Resize from
+     244px to 360px and wider: the cards stay 224px wide with an 8px gap.
+     Below the regular minimum, check that cards retain 10px side insets and
+     long labels ellipsize. Below 210px, the chevron is hidden.
 - **Expected**: `Cmd/Ctrl + J` reveals the panel without creating a tab, and the
   New launcher lists the same Review/plugin-view entries as its `+`-created
   page; a row creates or selects that singleton view. Each `+` click creates a
   separate closable New tab. Closing the final tab leaves the panel open on New.
   The no-tab empty body is not exposed as a `tabpanel`; explicit New tabs are
   labelled tabpanels. Their rows are buttons in a `role="group"` labelled
-  Tools. Panel empty states share the app's empty-state
+  Tools & panels. Individual tool empty states share the app's empty-state
   proportions with no action button in the "open a project" states.
 - **Specs linked**: `04-ux/08-component-spec.md` §5.2, §5.2.1, §5.3, §5.4, §5.5,
   `04-ux/07-ui-design-system.md`, ADR 0108

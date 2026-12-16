@@ -1,8 +1,8 @@
 export const PROTOCOL_VERSION = 11 as const;
-export const SCHEMA_VERSION = 36 as const;
+export const SCHEMA_VERSION = 38 as const;
 export const APP_ID = "net.aiuo.pi-desktop";
 export const APP_NAME = "PI-Desktop";
-export const APP_VERSION = "0.25.0-beta.2";
+export const APP_VERSION = "0.25.0-beta.4";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -74,6 +74,9 @@ export const IPC = {
     storageMigrate: "pi-desktop/storage/migrate",
     storageClearCache: "pi-desktop/storage/clearCache",
     storageRemoveBackup: "pi-desktop/storage/removeBackup",
+    browserCookiesStatus: "pi-desktop/browserCookies/status",
+    browserCookiesImport: "pi-desktop/browserCookies/import",
+    browserCookiesClear: "pi-desktop/browserCookies/clear",
     appGetVersion: "pi-desktop/app/getVersion",
     appOpenFeedback: "pi-desktop/app/openFeedback",
     appHealth: "pi-desktop/app/health",
@@ -247,6 +250,15 @@ export const IPC = {
     modesBundleSettings: "pi-desktop/modes/bundle/settings",
     modesSkills: "pi-desktop/modes/skills",
     modesSkillsOpen: "pi-desktop/modes/skills/open",
+    /**
+     * The session's durable autonomous goal (issue #1995). `goals.changed`
+     * announces every committed goal write.
+     */
+    goalsGet: "pi-desktop/goals/get",
+    goalsStart: "pi-desktop/goals/start",
+    goalsUpdate: "pi-desktop/goals/update",
+    goalsSetStatus: "pi-desktop/goals/setStatus",
+    goalsClear: "pi-desktop/goals/clear",
     providersList: "pi-desktop/providers/list",
     providersReorder: "pi-desktop/providers/reorder",
     providersCreate: "pi-desktop/providers/create",
@@ -505,6 +517,7 @@ export const IPC = {
     notificationSound: "pi-desktop/notification/event/sound",
     plansChanged: "pi-desktop/plans/event/changed",
     modesChanged: "pi-desktop/modes/event/changed",
+    goalsChanged: "pi-desktop/goals/event/changed",
     modesCatalogChanged: "pi-desktop/modes/event/catalogChanged",
     todosChanged: "pi-desktop/todos/event/changed",
     providersOauth: "pi-desktop/providers/oauth/event",
