@@ -2066,6 +2066,13 @@ async fn handle_request(
                     .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?,
                 None => None,
             };
+            let previous_primary = st
+                .db
+                .list_project_groups()
+                .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?
+                .into_iter()
+                .find(|group| group.id == group_id.trim())
+                .map(|group| group.primary_path);
             let group = st
                 .db
                 .update_project_group(group_id, name, &folders, primary)
@@ -2092,7 +2099,11 @@ async fn handle_request(
                         .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?;
                 }
             }
-            Ok(json!({ "group": group }))
+            let relocated_from = previous_primary.filter(|path| {
+                !group.roots.iter().any(|root| &root.path == path)
+                    && st.db.project_id_at_path(path).ok().flatten().is_none()
+            });
+            Ok(json!({ "group": group, "relocatedFrom": relocated_from }))
         }
         "project.group.rename" => {
             let id = params

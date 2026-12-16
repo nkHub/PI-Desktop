@@ -1048,7 +1048,7 @@ export const api = {
     folders: string[],
     primary?: string,
   ) =>
-    invoke<{ group: ProjectGroupRecord }>(IPC.invoke.projectGroupUpdate, {
+    invoke<{ group: ProjectGroupRecord; relocatedFrom?: string | null }>(IPC.invoke.projectGroupUpdate, {
       groupId,
       name,
       folders,

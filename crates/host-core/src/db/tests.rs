@@ -2459,6 +2459,95 @@ fn project_group_update_allows_a_root_renamed_away_externally() {
 }
 
 #[test]
+fn project_group_update_moves_chats_when_the_primary_folder_is_replaced() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("old");
+    let next = dir.path().join("next");
+    let extra = dir.path().join("extra");
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::create_dir_all(&next).unwrap();
+    std::fs::create_dir_all(&extra).unwrap();
+    let db = Database::open(&dir.path().join("pi.sqlite")).unwrap();
+    let old_path = crate::db::canonical_project_path(&old.to_string_lossy()).unwrap();
+    let next_path = crate::db::canonical_project_path(&next.to_string_lossy()).unwrap();
+    let extra_path = crate::db::canonical_project_path(&extra.to_string_lossy()).unwrap();
+    db.ensure_project(&old_path, true).unwrap();
+    let session = crate::sessions::create_session(
+        &db,
+        Some("Existing chat".into()),
+        Some("agent".into()),
+        None,
+        None,
+        Some(old_path.clone()),
+    )
+    .unwrap();
+
+    let updated = db
+        .update_project_group(
+            &format!("legacy:{old_path}"),
+            "Moved",
+            &[next_path.clone(), extra_path.clone()],
+            Some(&next_path),
+        )
+        .unwrap();
+
+    assert!(!updated.legacy);
+    assert_eq!(updated.primary_path, next_path);
+    assert_eq!(
+        updated
+            .roots
+            .iter()
+            .map(|root| root.path.as_str())
+            .collect::<Vec<_>>(),
+        [next_path.as_str(), extra_path.as_str()]
+    );
+    // The chats follow the project onto its replacement primary folder.
+    assert_eq!(db.project_session_ids(&next_path).unwrap(), [session.id]);
+    assert!(db.project_session_ids(&old_path).unwrap().is_empty());
+}
+
+#[test]
+fn legacy_single_folder_swap_creates_a_group_without_renaming_the_new_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("old");
+    let next = dir.path().join("next");
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::create_dir_all(&next).unwrap();
+    let db = Database::open(&dir.path().join("pi.sqlite")).unwrap();
+    let old_path = crate::db::canonical_project_path(&old.to_string_lossy()).unwrap();
+    let next_path = crate::db::canonical_project_path(&next.to_string_lossy()).unwrap();
+    db.ensure_project(&old_path, false).unwrap();
+
+    let updated = db
+        .update_project_group(
+            &format!("legacy:{old_path}"),
+            "Empty project",
+            &[next_path.clone()],
+            Some(&next_path),
+        )
+        .unwrap();
+
+    assert!(!updated.legacy);
+    assert_eq!(updated.primary_path, next_path);
+    assert_eq!(
+        updated
+            .roots
+            .iter()
+            .map(|root| root.path.as_str())
+            .collect::<Vec<_>>(),
+        [next_path.as_str()]
+    );
+    // The new folder keeps its own display name; only the group carries the title.
+    let project = db
+        .list_projects()
+        .unwrap()
+        .into_iter()
+        .find(|row| row.path == next_path)
+        .unwrap();
+    assert_eq!(project.name, "next");
+}
+
+#[test]
 fn remove_project_from_group_detaches_even_with_chats_and_may_move_primary() {
     let dir = tempfile::tempdir().unwrap();
     let primary = dir.path().join("primary");

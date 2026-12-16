@@ -410,10 +410,23 @@ impl Database {
             .map(|root| root.path.as_str())
             .filter(|path| !ordered.iter().any(|candidate| candidate == path))
             .collect::<Vec<_>>();
-        // An edit that leaves one root is an explicit relocation only when the
-        // project being replaced no longer exists on disk; replacing a folder
-        // that still exists keeps the detach semantics below (#2469).
-        let relocation_source = if ordered.len() != 1 {
+        // Replacing the project's primary folder with another folder is an
+        // explicit move: the old primary's chats follow the project to the
+        // new primary whenever the replacement owns no data yet. A swap that
+        // leaves the old primary untouched keeps the detach semantics below (#2469).
+        let replaced_primary = primary != current_primary
+            && !ordered.iter().any(|path| path == &current_primary);
+        let explicit_move = if replaced_primary
+            && super::project_path_migration::project_path_owns_data(&self.conn, &current_primary)?
+            && !super::project_path_migration::project_path_owns_data(&self.conn, &primary)?
+        {
+            Some(current_primary.clone())
+        } else {
+            None
+        };
+        let relocation_source = if explicit_move.is_some() {
+            explicit_move
+        } else if ordered.len() != 1 {
             None
         } else if current.roots.len() == 1 {
             // One-save repair: the sole root is swapped for its replacement.
@@ -466,7 +479,10 @@ impl Database {
             }
         }
 
-        if current.legacy && ordered.len() == 1 {
+        if current.legacy
+            && ordered.len() == 1
+            && (primary == current_primary || relocation_source.is_some())
+        {
             self.conn
                 .prepare_cached("UPDATE projects SET name = ?1 WHERE path = ?2")?
                 .execute(params![name, primary])?;

@@ -2778,16 +2778,24 @@ export function Sidebar({
         <ProjectEditDialog
           project={editProjectFor}
           onClose={() => setEditProjectFor(null)}
-          onSaved={(group) => {
-            editProjectEntry(editProjectFor, group.name);
-            // A promoted primary owns the group name from now on, so the entry
-            // that opens there later already carries it.
-            if (
-              normalizeProjectPath(editProjectFor.path) !==
-              normalizeProjectPath(group.primaryPath)
-            ) {
-              renameProject(group.primaryPath, group.name);
+          onSaved={(group, relocatedFrom) => {
+            if (relocatedFrom) {
+              // The host moved the old primary's chats onto the new folder.
+              useAppStore
+                .getState()
+                .adoptRelocatedProject(relocatedFrom, group.primaryPath, group.name);
+            } else {
+              editProjectEntry(editProjectFor, group.name);
+              // A promoted primary owns the group name from now on, so the entry
+              // that opens there later already carries it.
+              if (
+                normalizeProjectPath(editProjectFor.path) !==
+                normalizeProjectPath(group.primaryPath)
+              ) {
+                renameProject(group.primaryPath, group.name);
+              }
             }
+            void useAppStore.getState().refreshSessions();
           }}
           onError={reportError}
         />

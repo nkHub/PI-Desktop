@@ -49,7 +49,7 @@ export function ProjectEditDialog({
 }: {
   project: ProjectEditTarget;
   onClose: () => void;
-  onSaved: (group: ProjectGroupRecord) => void;
+  onSaved: (group: ProjectGroupRecord, relocatedFrom?: string) => void;
   onError: (error: unknown) => void;
 }) {
   useBlockingOverlay();
@@ -180,7 +180,7 @@ export function ProjectEditDialog({
     setBusy(true);
     try {
       const result = await api.updateProjectGroup(group.id, trimmedName, folders, primaryPath);
-      onSaved(result.group);
+      onSaved(result.group, result.relocatedFrom ?? undefined);
       onClose();
     } catch (error) {
       onError(error);

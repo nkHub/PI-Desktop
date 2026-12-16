@@ -21,6 +21,7 @@ import {
 import { loadRecentProjects, type RecentProject } from "../lib/recent-projects";
 import { collectSessionProjects } from "../lib/session-projects";
 import { normalizeProjectPath } from "../lib/sidebar-session-groups";
+import { projectGroupSaveRenames } from "../lib/project-name";
 import { ProjectInstructionsDialog } from "../components/ProjectInstructionsDialog";
 import { ProjectMemoryDialog } from "../components/ProjectMemoryDialog";
 import { ProjectEditDialog } from "../components/ProjectEditDialog";
@@ -647,16 +648,25 @@ export function ProjectsPage() {
         <ProjectEditDialog
           project={editProjectFor}
           onClose={() => setEditProjectFor(null)}
-          onSaved={(group) => {
-            renameProject(group.primaryPath, group.name);
-            // Promoting another folder to primary moves the group's identity,
-            // while the row that is still open keeps the same display name.
-            if (
-              normalizeProjectPath(editProjectFor.path) !==
-              normalizeProjectPath(group.primaryPath)
-            ) {
-              renameProject(editProjectFor.path, group.name);
+          onSaved={(group, relocatedFrom) => {
+            // When the host moved the old primary onto a new folder its chats
+            // follow, so every renderer path has to point at the new folder.
+            if (relocatedFrom) {
+              useAppStore
+                .getState()
+                .adoptRelocatedProject(relocatedFrom, group.primaryPath, group.name);
             }
+            // Only folders still in the group keep the group title; a folder
+            // the save detached is its own project and takes its folder name.
+            for (const { path, name } of projectGroupSaveRenames({
+              previous: { path: editProjectFor.path, roots: editProjectFor.roots },
+              next: group,
+              projectMeta,
+              relocatedFrom,
+            })) {
+              renameProject(path, name);
+            }
+            void useAppStore.getState().refreshSessions();
             setDurableProjects((current) =>
               current.map((item) =>
                 item.id === group.id || item.id === editProjectFor.groupId ? group : item,

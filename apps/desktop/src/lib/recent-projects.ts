@@ -82,3 +82,29 @@ export function removeRecentProject(path: string): RecentProject[] {
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
 }
+
+/** Follow a host-relocated project so the recent list never keeps the dead path. */
+export function replaceRecentProjectPath(
+  fromPath: string,
+  toPath: string,
+  name?: string,
+): RecentProject[] {
+  const fromKey = normalizedProjectPath(fromPath);
+  const toKey = normalizedProjectPath(toPath);
+  if (!fromKey || !toKey || fromKey === toKey) return loadRecentProjects();
+  const list = loadRecentProjects();
+  const moved = list.find((project) => normalizedProjectPath(project.path) === fromKey);
+  if (!moved) return list;
+  const next = list
+    .filter((project) => {
+      const key = normalizedProjectPath(project.path);
+      return key !== fromKey && key !== toKey;
+    })
+    .concat([{ ...moved, path: toPath, ...(name?.trim() ? { name: name.trim() } : {}) }])
+    .sort(
+      (a, b) =>
+        Number(!!b.pinned) - Number(!!a.pinned) || b.openedAt - a.openedAt,
+    );
+  localStorage.setItem(KEY, JSON.stringify(next));
+  return next;
+}

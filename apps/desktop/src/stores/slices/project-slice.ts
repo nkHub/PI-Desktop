@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import {
   rememberProject,
   renameRecentProject,
+  replaceRecentProjectPath,
   setProjectPinned,
 } from "../../lib/recent-projects";
 import {
@@ -261,6 +262,7 @@ export function createProjectSlice({
   | "archiveProject"
   | "toggleProjectPinned"
   | "renameProject"
+  | "adoptRelocatedProject"
   | "toggleProjectArchived"
   | "restoreProject"
   | "restoreProjects"
@@ -676,6 +678,52 @@ export function createProjectSlice({
       }));
       try {
         renameRecentProject(path, normalizedName);
+      } catch {
+        // Recent projects are a best-effort renderer cache.
+      }
+      persistCurrentSidebar(get);
+    },
+
+    // The host moved a project row (its chats follow the path) when the edit
+    // replaced the primary folder; mirror the new path in every renderer store.
+    adoptRelocatedProject: (fromPath, toPath, name) => {
+      const fromKey = normalizeProjectPath(fromPath);
+      const toKey = normalizeProjectPath(toPath);
+      if (!fromKey || !toKey || fromKey === toKey) return;
+      const normalizedName = normalizeProjectName(name) || toKey;
+      set((state) => {
+        const openProjectPaths: string[] = [];
+        for (const path of state.openProjectPaths) {
+          const next = normalizeProjectPath(path) === fromKey ? toPath : path;
+          const nextKey = normalizeProjectPath(next);
+          if (nextKey && !openProjectPaths.some((item) => normalizeProjectPath(item) === nextKey)) {
+            openProjectPaths.push(next);
+          }
+        }
+        const projectMeta = { ...state.projectMeta };
+        delete projectMeta[fromKey];
+        projectMeta[toKey] = { ...(projectMeta[toKey] || {}), name: normalizedName };
+        return {
+          openProjectPaths,
+          projectMeta,
+          openProjects: upsertWorkspace(
+            state.openProjects.filter(
+              (project) => normalizeProjectPath(project.path) !== fromKey,
+            ),
+            { path: toPath, name: normalizedName },
+          ),
+          activeProjectPath:
+            normalizeProjectPath(state.activeProjectPath) === fromKey
+              ? toPath
+              : state.activeProjectPath,
+          workspace:
+            state.workspace && normalizeProjectPath(state.workspace.path) === fromKey
+              ? { ...state.workspace, path: toPath, name: normalizedName }
+              : state.workspace,
+        };
+      });
+      try {
+        replaceRecentProjectPath(fromPath, toPath, normalizedName);
       } catch {
         // Recent projects are a best-effort renderer cache.
       }
