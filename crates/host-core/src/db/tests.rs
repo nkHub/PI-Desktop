@@ -2115,9 +2115,9 @@ fn session_project_path(db: &Database, id: &str) -> Option<String> {
 }
 
 #[test]
-fn single_root_replacement_keeps_sessions_when_the_old_folder_still_exists() {
-    // Swapping an existing folder for an unrelated one is not a relocation:
-    // the old project keeps its chats and stays reachable on its own.
+fn single_root_replacement_moves_sessions_to_the_new_folder() {
+    // Replacing the group's only folder with an empty one is an explicit move:
+    // the chats and the project memory follow to the new primary folder.
     let dir = tempfile::tempdir().unwrap();
     let old = dir.path().join("old");
     let other = dir.path().join("other");
@@ -2146,30 +2146,35 @@ fn single_root_replacement_keeps_sessions_when_the_old_folder_still_exists() {
     assert_eq!(updated.primary_path, canonical_other);
     assert_eq!(
         db.project_path(source).unwrap().as_deref(),
-        Some(canonical_old.as_str())
+        Some(canonical_other.as_str())
     );
     assert_eq!(
         session_project_path(&db, &session).as_deref(),
-        Some(canonical_old.as_str())
+        Some(canonical_other.as_str())
     );
-    assert_eq!(db.project_session_ids(&canonical_old).unwrap(), [session]);
-    assert!(db.project_session_ids(&canonical_other).unwrap().is_empty());
+    assert_eq!(db.project_session_ids(&canonical_other).unwrap(), [session]);
+    assert!(db.project_session_ids(&canonical_old).unwrap().is_empty());
     assert_eq!(
-        db.get_project_memory(&old.to_string_lossy())
+        db.get_project_memory(&other.to_string_lossy())
             .unwrap()
             .content,
         "Old context"
     );
-    assert_eq!(db.list_projects().unwrap().len(), 2);
+    assert!(db
+        .get_project_memory(&old.to_string_lossy())
+        .unwrap()
+        .content
+        .is_empty());
+    assert_eq!(db.list_projects().unwrap().len(), 1);
     assert!(db
         .list_project_groups()
         .unwrap()
         .iter()
-        .any(|candidate| candidate.legacy && candidate.primary_path == canonical_old));
+        .any(|candidate| candidate.primary_path == canonical_other));
 }
 
 #[test]
-fn legacy_single_root_replacement_keeps_sessions_when_the_old_folder_still_exists() {
+fn legacy_single_root_replacement_moves_sessions_to_the_new_folder() {
     let dir = tempfile::tempdir().unwrap();
     let old = dir.path().join("old");
     let other = dir.path().join("other");
@@ -2185,6 +2190,7 @@ fn legacy_single_root_replacement_keeps_sessions_when_the_old_folder_still_exist
         .find(|group| group.legacy)
         .unwrap();
     let canonical_old = group.primary_path.clone();
+    let canonical_other = crate::db::canonical_project_path(&other.to_string_lossy()).unwrap();
 
     let updated = db
         .update_project_group(
@@ -2195,17 +2201,19 @@ fn legacy_single_root_replacement_keeps_sessions_when_the_old_folder_still_exist
         )
         .unwrap();
 
-    // Pre-relocation behavior: the legacy record is returned unchanged.
-    assert_eq!(updated.primary_path, canonical_old);
+    // The legacy record follows its chats onto the replacement folder.
+    assert_eq!(updated.primary_path, canonical_other);
     assert_eq!(
         db.project_path(source).unwrap().as_deref(),
-        Some(canonical_old.as_str())
+        Some(canonical_other.as_str())
     );
     assert_eq!(
         session_project_path(&db, &session).as_deref(),
-        Some(canonical_old.as_str())
+        Some(canonical_other.as_str())
     );
-    assert_eq!(db.list_projects().unwrap().len(), 2);
+    assert_eq!(db.project_session_ids(&canonical_other).unwrap(), [session]);
+    assert!(db.project_session_ids(&canonical_old).unwrap().is_empty());
+    assert_eq!(db.list_projects().unwrap().len(), 1);
 }
 
 #[test]
