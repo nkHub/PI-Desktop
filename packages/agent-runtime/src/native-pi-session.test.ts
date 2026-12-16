@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentSession, ModelRuntime, SessionManager, SettingsManager } from "@earendil-works/pi-coding-agent";
-import { createAssistantMessageEventStream, PI_ATTRIBUTION, type AssistantMessage } from "@earendil-works/pi-ai";
+import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { NativePiSessionService } from "./native-pi-session.js";
 import {
@@ -505,9 +505,9 @@ function fauxModelRuntime() {
 }
 
 describe("native continuation review regressions", () => {
-  // Pi 1.7 removed the install-telemetry setting; a leftover value no longer
-  // changes the SDK-managed attribution of native sessions.
-  it.each([true, false])("uses the native SDK identity regardless of a legacy telemetry setting (%s)", async (enabled) => {
+  // The local fork strips provider attribution from the SDK identity; a
+  // legacy telemetry setting cannot bring it back either.
+  it.each([true, false])("sends the SDK identity with attribution stripped, ignoring a legacy telemetry setting (%s)", async (enabled) => {
     const f = await configuredFixture();
     const settingsPath = join(f.agentDir, "settings.json");
     const settings = JSON.parse(readFileSync(settingsPath, "utf8")) as Record<string, unknown>;
@@ -527,7 +527,7 @@ describe("native continuation review regressions", () => {
       expect(identities[0]).toMatchObject({
         userAgent: "detailed",
         version: "1.10.0",
-        attribution: PI_ATTRIBUTION,
+        attribution: null,
       });
     } finally {
       service.disposeAll();

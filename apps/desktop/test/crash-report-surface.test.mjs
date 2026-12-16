@@ -306,33 +306,9 @@ test("ensureCrashDumpsDirectory is the installation-local Crashpad root", () => 
   assert.equal(statSync(directory).isDirectory(), true);
 });
 
-test("startup starts Crashpad local-only, under dataDir, before ready", () => {
-  assert.match(startupSource, /crashReporter\.start\(\{\s*uploadToServer: false,/);
-  assert.match(startupSource, /productName: APP_NAME/);
-  assert.match(
-    startupSource,
-    /app\.setPath\(\s*"crashDumps",\s*ensureCrashDumpsDirectory\(deps\.dataDir\)\s*\)/,
-  );
-  assert.match(startupSource, /try \{\s*app\.setPath\(\s*"crashDumps"/);
-  assert.match(startupSource, /event: "crashReporterStartFailed"/);
-  const setAt = startupSource.indexOf('app.setPath("crashDumps"');
-  const startAt = startupSource.indexOf("crashReporter.start(");
-  assert.ok(setAt > 0, "startup must relocate the crash dumps directory");
-  assert.ok(setAt < startAt, "the dumps path must be set before the reporter starts");
-  assert.ok(
-    startAt < startupSource.indexOf("app.whenReady()"),
-    "the reporter must start before the app is ready",
-  );
-  // One installation point: the composition root does not start it again.
+test("startup leaves Crashpad off and never scans crash dumps", () => {
+  assert.doesNotMatch(startupSource, /crashReporter\.start/);
+  assert.doesNotMatch(startupSource, /app\.setPath\(\s*"crashDumps"/);
+  assert.doesNotMatch(startupSource, /reportPreviousCrashDumps/);
   assert.doesNotMatch(mainIndexSource, /crashReporter\.start/);
-});
-
-test("startup reports new crash dumps after the single-instance lock", () => {
-  assert.match(
-    startupSource,
-    /reportPreviousCrashDumps\(\{\s*dataDir,\s*crashDumpsDirectory:\s*app\.getPath\(\s*"crashDumps"\s*\),\s*logger,/,
-  );
-  const lockAt = startupSource.indexOf("if (!hasSingleInstanceLock) return;");
-  const reportAt = startupSource.indexOf("reportPreviousCrashDumps(");
-  assert.ok(lockAt > 0 && reportAt > lockAt, "only the lock holder reports dumps");
 });

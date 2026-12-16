@@ -5569,3 +5569,14 @@ See ADR 0344.
   removed. The seen record keeps the old `pi.desktop.announcement` key, so a
   release already announced is not repeated as cards. See
   `docs/spec/04-ux/05-onboarding.md` §4–§5.
+
+## 2026-12-16 — Provider attribution and Crashpad crash reporting are removed (D696)
+
+- The fork sends no provider attribution: the pi-coding-agent SDK identity is
+  patched to `attribution: null`, so native Pi sessions no longer attach the
+  pi attribution headers (OpenRouter HTTP-Referer / X-OpenRouter-Title, NVIDIA
+  X-BILLING-INVOKE-ORIGIN, OpenCode x-opencode-client). Desktop-owned main and
+  delegated paths already sent `attribution: null`.
+- Electron `crashReporter` is no longer started and the crashDumps path is no
+  longer relocated: no Crashpad minidumps are written and no crash-dump scan
+  runs at startup. Local category logs are unchanged and nothing is uploaded.

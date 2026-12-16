@@ -2603,9 +2603,9 @@ Image-model marking explains chat/default-menu exclusion and distinguishes gener
   Run the offline hosted-search scenarios against a freshly built sidecar.
 - **Expected:** `/images` models post to `{baseUrl}/images`; chat-route and
   uncatalogued models post to `{baseUrl}/chat/completions`; no image request
-  is retried. Native sessions send pi-coding-agent's identity with Pi
-  attribution and report 1.8.0, while Desktop-owned paths keep
-  `attribution: null`. DeepSeek Flash keeps mid-conversation system updates
+  is retried. Native sessions send pi-coding-agent's identity with the
+  fork-patched `attribution: null`, while Desktop-owned paths keep
+  `attribution: null` too. DeepSeek Flash keeps mid-conversation system updates
   from the installed catalog. Hosted-search capture, replay, and local
   request-error mapping from the Desktop patches remain intact. No provider
   credentials or live services are used.

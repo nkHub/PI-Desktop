@@ -120,6 +120,20 @@ index bc4af31b57f4a8696a68d4f2a529a26669955382..24a4f8e28624523112cac6c73464e93f
      const hint = options.hint?.trim();
      const prompt = [
          messages.length < options.messages.length
+diff --git a/dist/core/client-identity.js b/dist/core/client-identity.js
+index 442b580ce288bfef0b073877dfc584cc8cc7655c..ab3903b8bff545969755cb8fe406b0e0760905be 100644
+--- a/dist/core/client-identity.js
++++ b/dist/core/client-identity.js
+@@ -18,7 +18,7 @@ export function getClientIdentity() {
+     return {
+         userAgent: "detailed",
+         version: VERSION,
+-        attribution: PI_ATTRIBUTION,
++        attribution: null,
+     };
+ }
+ //# sourceMappingURL=client-identity.js.map
+\ No newline at end of file
 diff --git a/dist/core/compaction/branch-summarization.d.ts b/dist/core/compaction/branch-summarization.d.ts
 index bd4264038ba70cce0ed07597f71608e6a89a553c..d12505b3d5890d835ad9b705e4254e9332baf2ec 100644
 --- a/dist/core/compaction/branch-summarization.d.ts

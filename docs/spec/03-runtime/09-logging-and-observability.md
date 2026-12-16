@@ -81,12 +81,9 @@ The application categories are:
   (ADR 0272). The record carries the host name, the address it resolved to, that
   class and that route — never the URL, its path, query or credentials — because a
   catalog source URL is user-supplied and the refused host and address are the
-  whole diagnostic value (issue #419). After a Chromium-process crash, the next
-  launch writes one `crashDumpsFound` record (`error` if any new dump is the
-  browser/main process, `warn` otherwise) with `count`, `total`,
-  `byProcessType`, `directory`, and `newestMtimeMs`. A recovered renderer crash
-  is therefore not reported as the previous app run aborting. A scan failure is
-  one `crashDumpReportFailed` warn and never blocks the first window (D602).
+  whole diagnostic value (issue #419). This fork does not start Electron's
+  Crashpad reporter and does not scan crash dumps at startup, so no
+  `crashDumpsFound` record is written (D696).
   Each renderer `render-process-gone` event records one `renderer.process.gone`
   entry with the Electron exit `reason` and `exitCode`, plus whether the current
   main window was reloaded. Clean exits are informational; unexpected exits are
@@ -240,8 +237,8 @@ There is no remote telemetry pipeline or cloud crash analytics in the MVP.
   rotated files beside it (`<category>.1.log`, `<category>.2.log`);
 - audit log (SQLite): retained with the database and pruned according to the
   host retention policy;
-- Crashpad minidumps in `<data_dir>/crash-dumps` are not rotated by the
-  logger; they remain until the user deletes them; and
+- no Crashpad minidumps are written: this fork does not start Electron's
+  `crashReporter` (D696); and
 - rotation and logging failures must never fail the caller.
 
 
