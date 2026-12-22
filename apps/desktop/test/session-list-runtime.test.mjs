@@ -18,6 +18,7 @@ const imports = {
   "../importers": {},
   "../services/session-collaboration": {},
   "../services/session-search": { localNativeProjectPaths },
+  "../experts/expert-launch": { prepareExpertForTurnLaunch: async () => ({ ok: true }), validateSessionBaseModeSwitch: async () => undefined },
 };
 const loaded = { exports: {} };
 new Function("require", "exports", "module", outputText)((id) => {

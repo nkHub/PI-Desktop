@@ -1,4 +1,4 @@
-import { createBackgroundContinuationCoordinator } from "./runtime/background-continuations";
+import { createAsyncContinuationServices } from "./runtime/subagent-continuations";
 import {
   app,
   BrowserWindow,
@@ -69,14 +69,14 @@ import { createComputerCursorOverlay } from "./computer-use/cursor-overlay";
 import { createEventPersistence } from "./runtime/event-persistence";
 import { createPlanRuntime } from "./runtime/plans";
 import { createModeServices } from "./runtime/mode-services";
+import { createExpertServices, type ExpertServices } from "./experts";
 import { GOAL_RESUME_CONTENT, createGoalResumptions } from "./runtime/goal-resumptions";
 import { createRuntimeLifecycle } from "./runtime/lifecycle";
 import {
   createProviderCatalogRuntime,
 } from "./runtime/provider-catalog";
 import { createSessionLaunchRuntime } from "./runtime/session-launch";
-import { currentModeBundle } from "./runtime/mode-subagents";
-import { createModeSkillRuntime, enabledModeSkillsOrNone } from "./runtime/mode-skills";
+import { createModeSkillRuntime } from "./runtime/mode-skills";
 import { createSessionCoordination } from "./runtime/session-coordination";
 import { createScheduledRuntime } from "./runtime/scheduled";
 import { createDesktopServices } from "./services/desktop-services";
@@ -221,6 +221,12 @@ installMainProcessErrorHandlers({
 
 const persistenceOutbox = new PersistenceOutbox(dataDir, (level, message, data) => {
   logger.app("persistence", level, message, { data });
+}, {
+  onSteeringAppendSettled: (sessionId) => {
+    void mainState.agentHostBridge?.retryPendingQueueAttachment(sessionId).catch((error: unknown) => {
+      logger.app("runtime", "warn", "queue reconciliation after transcript append failed", { data: String(error) });
+    });
+  },
 });
 const steeringReplies = new Set<string>();
 const scheduledRuntime = createScheduledRuntime({
@@ -334,8 +340,7 @@ const pluginServices = createPluginServices({
   vendorOAuth,
 });
 const {
-  plugins,
-  userMcp,
+  plugins, userMcp,
   mcpOAuth,
   pluginScopes,
   sessionProjects,
@@ -365,8 +370,8 @@ const {
 } = providerCatalogRuntime;
 
 const createdSessionLaunchRuntime = createSessionLaunchRuntime({
-  getModeBundle: (mode) => currentModeBundle(modeServices.catalog, mode),
-  getModeSkills: (mode) => enabledModeSkillsOrNone(modeServices.catalog, mode),
+  getModeCatalog: () => modeServices.catalog,
+  getExpertServices: () => expertServices,
   runtimeState,
   logger,
   userMcp,
@@ -608,8 +613,8 @@ const pendingExecutionFinishes = new Map<
   { status: PlanExecutionFinishStatus; errorCode?: string }
 >();
 const inFlightExecutionFinishes = new Set<string>();
-/** sessionId → scheduled task_run id awaiting completion. */
-const scheduledRunsBySession = new Map<string, string>();
+/** sessionId → turnId → scheduled task_run id awaiting completion. */
+const scheduledRunsBySession = new Map<string, Map<string, string>>();
 /** Preserve tool metadata until the result is persisted at tool_end. Subagent
  * calls also carry their attribution, which is what lets a permission request
  * name the delegate that asked (ADR 0062). */
@@ -692,15 +697,25 @@ const sessionCollaboration = createSessionCollaborationService({
   log: (message, data) => logger.app("runtime", "warn", message, { data }),
 });
 
-const backgroundContinuations = createBackgroundContinuationCoordinator({
+const onBackgroundWorkDrained = (sessionId: string) => {
+  void planRuntime.reconcileScheduledRun(sessionId);
+  void modeServices.runs.resumeIfDeferred(sessionId);
+};
+const continuationServices = createAsyncContinuationServices({
   getHost,
+  getSidecar,
   start: async (sessionId, origin) => {
     if (!mainState.agentHostBridge) throw new Error("Agent Host unavailable");
     return mainState.agentHostBridge.startBackgroundContinuation(sessionId, origin);
   },
   isQuitting: () => mainState.quitting,
   log: (message, error) => logger.app("session", "warn", message, { data: String(error) }),
+  shouldNotifySession: (sessionId) => sessionCoordination.shouldCreateTaskNotification(sessionId),
+  sendToast: (message) => sendToRenderer(IPC.event.toast, { message }),
+  getLocale: () => mainState.updaterLocale,
+  onSessionDrained: onBackgroundWorkDrained,
 });
+const { circuitBreaker: continuationCircuitBreaker, hasPendingBackgroundWork, backgroundContinuations, subagentContinuations } = continuationServices;
 
 const modeServices = createModeServices({
   getHost,
@@ -709,6 +724,7 @@ const modeServices = createModeServices({
   sendToRenderer,
   logger,
   isQuitting: () => mainState.quitting,
+  hasPendingBackgroundWork,
 });
 
 /**
@@ -747,9 +763,17 @@ const planRuntime = createPlanRuntime({
   resolveAgentRuntimeLaunch,
   isQuitting: () => mainState.quitting,
   onTurnSettled: async (sessionId, turnId) => {
-    try { await sessionCollaboration.settle(sessionId, turnId); } finally { backgroundContinuations.wake(); }
+    try {
+      await sessionCollaboration.settle(sessionId, turnId);
+    } finally {
+      backgroundContinuations.wake();
+      subagentContinuations.wake();
+    }
   },
   onTurnEnded: (sessionId, turnId, end) => modeServices.runs.settleTurn(sessionId, turnId, end),
+  onTurnStarted: (sessionId, turnId) => expertServices?.instances.markTurnStarted(sessionId, turnId),
+  onTurnFinalized: (sessionId, turnId) => expertServices?.instances.markTurnEnded(sessionId, turnId),
+  hasPendingBackgroundWork,
 });
 const {
   finishTurn,
@@ -798,8 +822,10 @@ function publishComputerGrant(grant: ComputerGrantView | null): void {
   if (!grant || grant.state !== "active") computerCursorOverlay.close();
 }
 
+let expertServices: ExpertServices | undefined;
 const sidecarRuntime = createSidecarRuntime({
   observeBackgroundResult: backgroundContinuations.observe,
+  onSubagentDeliveriesReady: () => subagentContinuations.wake(),
   runtimeState,
   steeringReplies,
   logger,
@@ -824,24 +850,26 @@ const sidecarRuntime = createSidecarRuntime({
   browserHost,
   plugins,
   sessionProjects,
+  skillScopes: createdSessionLaunchRuntime.skillScopes,
   loadUserSkillBody,
   activeUserSkills,
-  // A mode-private id is resolved against the session's current mode; a stale
-  // selection (mode switched, skill disabled or moved) throws instead of
-  // falling back to a same-named global skill (issue #2544 §3).
   loadModeSkillBody: modeSkills.loadForSession,
-  // Runtime consumers honor the inline-visualization switch; the Skills page
-  // keeps reading the raw host state above.
   disabledBuiltinSkills: runtimeDisabledBuiltinSkills,
   pluginActiveInProject,
   currentNetworkProxy,
   computerCursorOverlay,
   publishComputerGrant,
+  getExpertServices: () => expertServices,
 });
 emitAgentEvent = sidecarRuntime.emitAgentEvent;
+expertServices = createExpertServices({
+  plugins, getHost, pluginActiveInProject, emitAgentEvent, logger, dataDir,
+  onExpertsChanged: (payload) => sendToRenderer(IPC.event.expertsChanged, payload),
+});
+pluginServices.setExpertHooks({ handleStateCall: expertServices.handleStateBrokerCall, onPluginUnload: (pluginId) => { void expertServices?.instances.evictPlugin(pluginId); } });
 const { startSidecar } = sidecarRuntime;
-
 const { startHost } = createHostRuntime({
+  onArtifactsChanged: pluginServices.announceArtifactsChanged,
   onBackgroundTasksChanged: backgroundContinuations.wake,
   runtimeState,
   dataDir,
@@ -852,6 +880,7 @@ const { startHost } = createHostRuntime({
   sessionProjects,
   plugins,
   userMcp,
+  expertServices,
   pluginActiveInProject,
   sendToRenderer,
   settleModeReturn: (sessionId, run) => modeServices.runs.settleReturn(sessionId, run),
@@ -960,8 +989,10 @@ function registerIpc() {
     dataDir,
     activeTurns,
     completionNoticeTurns,
+    getTurnFinalization: (id: string, turn: string) => sessionCoordination.turnFinalizations.get(sessionCoordination.planSubmissionTurnKey(id, turn)),
     isTurnDispatchable,
     sessionProjects,
+    skillScopes: createdSessionLaunchRuntime.skillScopes,
     persistenceOutbox,
     logger,
     plugins,
@@ -1011,6 +1042,8 @@ function registerIpc() {
     respondLifecycleDialog,
     executeNativeMenuAction,
     scheduledRunsBySession,
+    continuationCircuitBreaker,
+    onBackgroundWorkDrained,
     isQuitting: () => mainState.quitting,
     isDevelopmentBuild,
     browserHost,
@@ -1023,6 +1056,7 @@ function registerIpc() {
     approvedExecutionIdsBySession,
     claimedExecutionSessions,
     resolveAgentRuntimeLaunch,
+    resolveSessionModel: createdSessionLaunchRuntime.resolveSessionModel,
     finishTurn,
     lockAbortReason,
     finishApprovedExecution,
@@ -1046,18 +1080,14 @@ function registerIpc() {
     isDeveloperMode: () => mainState.developerMode,
     sendToRenderer,
     voiceService,
+    expertServices,
   });
 }
 
-// Default hardening for every web contents Electron creates, applied before
-// the owning surface can wire its own handlers (which replace these). A new
-// window that forgets to set a window-open handler therefore denies popups
-// and cannot attach a <webview> instead of inheriting Chromium's defaults.
+// Default hardening for every web contents Electron creates.
 app.on("web-contents-created", (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
-  contents.on("will-attach-webview", (event) => {
-    event.preventDefault();
-  });
+  contents.on("will-attach-webview", (event) => { event.preventDefault(); });
 });
 
 const observedWindows = new WeakSet<BrowserWindow>();
@@ -1071,6 +1101,10 @@ app.on("browser-window-created", (_event, window) => {
 void app.whenReady().then(() => {
   foregroundCacheWarming.observePowerMonitor(powerMonitor);
   installMicrophonePermissionHandlers({ targetSession: session.defaultSession });
+});
+
+app.once("will-quit", () => {
+  void expertServices?.dispose();
 });
 
 /**
@@ -1096,6 +1130,8 @@ registerApplicationStartup({
   modelsDevCatalog,
   plugins,
   isSessionBusy,
+  hasPendingTranscriptMessage: (sessionId, messageId) =>
+    persistenceOutbox.hasPendingAppend(sessionId, messageId),
   getHost,
   getMainWindow,
   sendToRenderer,
@@ -1139,8 +1175,7 @@ registerShutdownHandlers({
   inflightCheckpointer,
   flushEventPersistence: eventPersistence.flush,
   pluginPanels,
-  plugins,
-  userMcp,
+  plugins, userMcp,
   mcpOAuth,
   browserHost,
   pluginViews,
@@ -1149,6 +1184,7 @@ registerShutdownHandlers({
   confirmQuitDialog,
   disposePowerSaveBlockers,
   disposeSystemProxyRelay,
+  disposeContinuations: () => continuationServices.dispose(),
 });
 
 registerApplicationActivation({

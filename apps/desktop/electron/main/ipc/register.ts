@@ -1,3 +1,4 @@
+import { registerSessionModelIpc } from "./session-model-ipc";
 import { join } from "node:path";
 import { dialog, shell, type BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from "electron";
 import { err, ErrorCodes, IPC, ok, type LifecycleDialogChoice, type ModelInfo, type Result } from "@pi-desktop/shared";
@@ -6,6 +7,7 @@ import type { AgentSidecar } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
 import { registerAgentExtensionIpc } from "../agent-extensions-ipc";
 import { readNpmPath, writeNpmPath } from "../npm-preferences";
+import type { SessionSkillScopes } from "../runtime/session-skill-scopes";
 import { registerAgentIpc } from "./agent-ipc";
 import { registerAppIpc } from "./app-ipc";
 import { registerDiagnosticsIpc } from "./diagnostics-ipc";
@@ -21,8 +23,11 @@ import { registerPluginLauncherIpc } from "./plugin-launcher-ipc";
 import { registerComputerIpc } from "./computer-ipc";
 import { registerJevIpc } from "./jev-ipc";
 import { registerModesIpc } from "./modes-ipc";
+import { registerExpertsIpc } from "./experts-ipc";
+import type { ExpertServices } from "../experts";
 import type { ModeServices } from "../runtime/mode-services";
-import { enabledModeSkills } from "../runtime/mode-skills";
+import { createModeSkillRuntime } from "../runtime/mode-skills";
+import { resolveSessionCapabilityTarget } from "../runtime/provider-catalog";
 import { registerProviderIpc } from "./provider-ipc";
 import { registerScheduledIpc } from "./scheduled-ipc";
 import { registerSessionIpc } from "./session-ipc";
@@ -74,8 +79,11 @@ export type RegisterIpcDependencies = {
   /** Host activation plus the inline-visualization switch, for runtime consumers. */
   runtimeDisabledBuiltinSkills: () => Promise<string[]>;
   completionNoticeTurns: Set<string>;
+  /** The Skill sources each admitted turn published (ADR remote-project-skills). */
+  skillScopes: SessionSkillScopes;
   /** Mode definition catalog and staged run coordination (ADR mode-definitions). */
   modeServices: ModeServices;
+  expertServices?: ExpertServices;
   restartForStorage: () => void;
   mcpOAuth?: McpOAuthManager;
   markLifecycleDialogRendererReady: (window: BrowserWindow) => boolean;
@@ -118,6 +126,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     completionNoticeTurns,
     isTurnDispatchable,
     sessionProjects,
+    skillScopes,
     persistenceOutbox,
     logger,
     plugins,
@@ -267,6 +276,9 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     sendToRenderer,
   });
   registerSidebarCollaborationIpc(registrar, getHost);
+  registerSessionModelIpc({ registrar, getHost, getSidecar, activeTurns, acquireSessionOperation,
+    enrichSession, plugins, isTurnDispatchable, approvedExecutionIdsBySession,
+    getTurnFinalization: dependencies.getTurnFinalization, resolveSessionModel: dependencies.resolveSessionModel });
   registerSessionIpc({
     registrar,
     getHost,
@@ -284,9 +296,15 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     forgetTranscriptRewriteHistory,
     stripWinLongPrefix,
     modeCatalog: dependencies.modeServices.catalog,
+    getExpertServices: () => dependencies.expertServices ?? null,
+    onSessionMoved: (id) => skillScopes.revoke(id),
     onSessionDeleted: (sessionId) => {
       pluginViews.closeContext({ sessionId });
       getAgentHostBridge()?.agentHost.forgetSession(sessionId);
+      void dependencies.expertServices?.instances.deactivateSession(sessionId).catch(() => undefined);
+      void dependencies.expertServices?.confirmations.cancelForSession(sessionId).catch(() => undefined);
+      dependencies.continuationCircuitBreaker?.reset(sessionId);
+      skillScopes.revoke(sessionId);
     },
   });
   registerSettingsIpc({
@@ -346,6 +364,14 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     // the OS, and the path is the one the catalog derived for that mode id.
     openPath: (path) => shell.openPath(stripWinLongPrefix(path)),
   });
+  if (dependencies.expertServices) {
+    registerExpertsIpc({
+      registrar,
+      getHost,
+      registry: dependencies.expertServices.registry,
+      confirmations: dependencies.expertServices.confirmations,
+    });
+  }
   registerComputerIpc({ registrar, getHost, publishGrant: publishComputerGrant });
   registerWorktreeIpc({
     registrar,
@@ -364,7 +390,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     optionalWorkspaceRoot,
     activeUserSkills,
     disabledBuiltinSkills: runtimeDisabledBuiltinSkills,
-    modeSkills: (mode) => enabledModeSkills(dependencies.modeServices.catalog, mode).catch(() => []),
+    modeSkills: createModeSkillRuntime({ catalog: dependencies.modeServices.catalog, getHost }).catalog,
     pluginActiveInProject,
     loadComposerTemplatesCached,
   });
@@ -445,6 +471,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     cancelSessionTools: (sessionId: string, reason?: string) => {
       plugins.cancelSessionTools(sessionId, reason);
       userMcp.cancelSessionCalls(sessionId);
+      dependencies.expertServices?.mcp.cancelSessionCalls(sessionId);
     },
     logger,
     agentExtensions,
@@ -472,6 +499,9 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     composerCommandService,
     loadComposerTemplatesCached,
     modeRuns: dependencies.modeServices.runs,
+    expertServices: dependencies.expertServices,
+    continuationCircuitBreaker: dependencies.continuationCircuitBreaker,
+    onBackgroundWorkDrained: dependencies.onBackgroundWorkDrained,
   });
 
   registerPluginIpc({
@@ -599,6 +629,16 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
       readCachedModels: async (providerId) => {
         const result: { models: ModelInfo[] } = await invokeInternal(IPC.invoke.providersListModels, [{ providerId, source: "cache" }]);
         return result.models;
+      },
+      // The same pin-or-default resolution and capabilities the next turn launches with.
+      readThinkingTarget: async ({ providerId, modelId }) => {
+        const session = { providerId: providerId ?? undefined, modelId: modelId ?? undefined };
+        const { providers, defaults } = await sessionCapabilityContext();
+        const target = resolveSessionCapabilityTarget(session, providers, defaults);
+        if (!target) return null;
+        const { supportsReasoning, supportedThinkingLevels } = enrichSession(session, providers, defaults);
+        return { providerId: target.provider.id, modelId: target.modelId, supportsReasoning, supportedThinkingLevels,
+          defaultThinkingLevel: bindingForModel(target.provider, target.modelId)?.defaultThinkingLevel };
       },
       channels: {
         sessionCreate: IPC.invoke.sessionCreate,

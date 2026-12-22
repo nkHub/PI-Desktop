@@ -2,7 +2,13 @@ import i18n from "i18next";
 import { api } from "./api";
 import { useAppStore } from "../stores/app-store";
 import { toggleSessionFastMode } from "./fast-mode-command";
-import { trustedExtensionCommandName, type Mode } from "@pi-desktop/shared";
+import { openSessionGoal } from "../features/goals/goals-store";
+import { requestComposerTaskChip } from "../features/chat/composer/task-chip-intent";
+import {
+  isGoalPhaseTerminal,
+  isTaskSlotOccupied,
+  trustedExtensionCommandName,
+} from "@pi-desktop/shared";
 
 /**
  * First-party command execution shared by the command palette and the
@@ -21,31 +27,47 @@ export async function runPaletteCommand(commandId: string): Promise<void> {
     case "builtin.session.fast":
       await toggleSessionFastMode();
       break;
-    case "builtin.mode.agent":
-    case "builtin.mode.plan":
-    case "builtin.mode.goal": {
-      const mode: Mode = commandId.endsWith("plan")
-        ? "plan"
-        : commandId.endsWith("goal")
-          ? "goal"
-          : "agent";
+    case "builtin.task.plan": {
       const activeSession = store.activeSessionId
         ? store.sessions.find((session) => session.id === store.activeSessionId)
         : undefined;
-      if (activeSession) {
-        await store.configureActiveSession({
-          mode,
-          providerId: activeSession.providerId,
-          modelId: activeSession.modelId,
-          thinkingLevel: activeSession.thinkingLevel,
-        });
-      } else if (store.settings) {
-        // Keep the command useful from the empty home, where no session has
-        // been created yet. The next session will inherit this default.
-        const next = { ...store.settings, defaultMode: mode };
-        await api.setSettings(next);
-        useAppStore.setState({ settings: next });
+      if (activeSession && store.runningSessions[activeSession.id]) {
+        throw new Error(i18n.t("experts.taskSlotBusyHint"));
       }
+      if (
+        activeSession &&
+        ((activeSession.task?.kind === "goal" && !isGoalPhaseTerminal(activeSession.task.phase)) ||
+          activeSession.mode === "goal" ||
+          Boolean(openSessionGoal(activeSession.id)))
+      ) {
+        throw Object.assign(new Error(i18n.t("errors.TASK_SLOT_OCCUPIED")), {
+          errorCode: "TASK_SLOT_OCCUPIED",
+        });
+      }
+      if (store.page !== "chat") store.setPage("chat");
+      requestComposerTaskChip("plan");
+      break;
+    }
+    case "builtin.task.goal": {
+      const activeSession = store.activeSessionId
+        ? store.sessions.find((session) => session.id === store.activeSessionId)
+        : undefined;
+      if (activeSession && store.runningSessions[activeSession.id]) {
+        throw new Error(i18n.t("experts.taskSlotBusyHint"));
+      }
+      if (
+        activeSession &&
+        (isTaskSlotOccupied(activeSession.task) ||
+          activeSession.mode === "plan" ||
+          activeSession.mode === "goal" ||
+          Boolean(openSessionGoal(activeSession.id)))
+      ) {
+        throw Object.assign(new Error(i18n.t("errors.TASK_SLOT_OCCUPIED")), {
+          errorCode: "TASK_SLOT_OCCUPIED",
+        });
+      }
+      if (store.page !== "chat") store.setPage("chat");
+      requestComposerTaskChip("goal");
       break;
     }
     default: {

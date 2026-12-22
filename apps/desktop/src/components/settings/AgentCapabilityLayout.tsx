@@ -35,7 +35,8 @@ export function projectDisplayName(path: string, fallback?: string): string {
 
 /** Recent projects plus the project currently open in the window. */
 export function useAgentProjects() {
-  const currentProjectPath = useAppStore((state) => state.workspace?.path ?? null);
+  const workspace = useAppStore((state) => state.workspace);
+  const currentProjectPath = workspace?.path ?? null;
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [selectedProjectPath, setSelectedProjectPath] = useState<string | null>(
     currentProjectPath,

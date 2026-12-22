@@ -21,7 +21,6 @@ export type SettingsTabId =
   | "skills"
   | "mcp"
   | "subagents"
-  | "modes"
   | "projects"
   | "system"
   | "about";
@@ -46,6 +45,7 @@ export const DEFAULT_SETTINGS_TAB: SettingsTabId = "appearance";
 const RETIRED_SETTINGS_TABS: Record<string, SettingsTabId> = {
   general: "appearance",
   ai: "behavior",
+  modes: "behavior",
 };
 
 export type SettingsNavEntry = {
@@ -98,12 +98,7 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.sidebarRunningIndicators",
       "settings.sidebarRunningIndicatorsDesc",
       "settings.sidebarRunningBadge",
-      "settings.sidebarRunningRail",
       "settings.sidebarSessionTime",
-      "settings.sidebarRecentSessionsPageSize",
-      "settings.sidebarRecentSessionsPageSizeDesc",
-      "settings.sidebarRecentSessionsFoldable",
-      "settings.sidebarRecentSessionsFoldableDesc",
       "settings.sidebarModules",
       "settings.sidebarModule.newTask",
       "settings.sidebarModule.scheduled",
@@ -116,15 +111,6 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.sidebarModule.newProject",
       "settings.sidebarModule.projectNewTask",
       "settings.sidebarModule.buildVersion",
-      "settings.radialMenu",
-      "settings.radialMenuDesc",
-      "settings.radialMenuEnable",
-      "settings.radialMenuEnableDesc",
-      "settings.radialMenuUp",
-      "settings.radialMenuRight",
-      "settings.radialMenuDown",
-      "settings.radialMenuLeft",
-      "settings.radialMenuActionNone",
       "settings.startupAnimation",
       "settings.startupAnimationDesc",
       "settings.startupAnimationSkipWhenReady",
@@ -147,15 +133,16 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.autoCollapseThinkingDesc",
       "settings.transcriptDisplayMode",
       "settings.transcriptDisplayModeDesc",
-      "settings.autoCollapseSettledGroups",
-      "settings.autoCollapseSettledGroupsDesc",
       "settings.contextUsageDisplay",
       "settings.contextUsageDisplayRemaining",
       "settings.contextUsageDisplayUsed",
-      "settings.smoothStreaming",
-      "settings.smoothStreamingDesc",
       "settings.inlineVisualizations",
       "settings.inlineVisualizationsDesc",
+      "settings.contextManagement",
+      "settings.contextStrategy",
+      "settings.contextStrategyDesc",
+      "settings.contextPi",
+      "settings.contextCodex",
       "settings.chatInput",
       "settings.enterToSend",
       "settings.enterToSendDesc",
@@ -193,6 +180,8 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.foregroundCacheWarmingDesc",
       "settings.mode",
       "settings.modeDesc",
+      "settings.modePtc",
+      "settings.modePtcDesc",
       "settings.permissions",
       "settings.permissionMode",
       "settings.permissionModeDesc",
@@ -202,8 +191,6 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "settings.commandShell",
       "settings.infiniteProviderRetry",
       "settings.infiniteProviderRetryDesc",
-      "settings.scheduledTasks",
-      "settings.scheduledTasksDesc",
       "computerUse.title",
     ],
   },
@@ -307,23 +294,6 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "extensions.subagents.presetFixerName",
       "extensions.subagents.presetUiDesignerName",
       "extensions.subagents.tools",
-    ],
-  },
-  {
-    id: "modes",
-    labelKey: "settings.nav.modes",
-    titleKey: "modes.settings.title",
-    subtitleKey: "modes.settings.subtitle",
-    group: "agent",
-    keywordKeys: [
-      "modes.settings.listTitle",
-      "modes.settings.directory",
-      "modes.settings.newMode",
-      "modes.settings.duplicate",
-      "modes.settings.source",
-      "modes.settings.builtin",
-      "modes.settings.user",
-      "modes.settings.staged",
     ],
   },
   {

@@ -56,7 +56,7 @@ test("home sidebar exposes only the supported destination entries", async () => 
   );
   assert.match(primary, /t\("nav\.pluginMarket"\)/);
   assert.match(primary, /usePluginBrowseState\.getState\(\)\.setTab\("market"\)/);
-  assert.match(primary, /settings\?\.scheduledTasksEnabled !== false/);
+  assert.match(primary, /sidebarModuleVisible\(modules, "scheduled"\)/);
   assert.doesNotMatch(sidebarSource + navigationSource, /data-nav="projects"/);
   assert.doesNotMatch(sidebarSource + navigationSource, /t\("nav\.scheduled"\)/);
 });
@@ -164,7 +164,7 @@ test("sidebar shows a bounded Recent session list before retained projects", () 
     globalStyles,
     // `[^}]*`, not `[\s\S]*?`: the assertion must read this block, not a
     // `max-height` in some later partial of the concatenated stylesheet.
-    /\.sidebar-session-group-body\.standalone\s*\{[^}]*max-height:\s*291px;[^}]*overflow-x:\s*hidden;[^}]*overflow-y:\s*auto;/,
+    /\.sidebar-session-group-body\.standalone\s*\{[^}]*max-height:\s*146px;[^}]*overflow-x:\s*hidden;[^}]*overflow-y:\s*auto;/,
   );
   assert.doesNotMatch(sidebarSource, /data-sidebar-project-group="temporary"/);
 });

@@ -475,3 +475,4 @@ fn remote_file_tools_are_judged_against_the_remote_root_on_every_platform() {
         &json!({ "command": "ls ../" })
     ));
 }
+

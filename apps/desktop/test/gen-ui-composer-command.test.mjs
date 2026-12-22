@@ -41,3 +41,4 @@ test("a local session still resolves the visualize skill", async () => {
     assert.equal(resolution.command.skillId, "pi-desktop/visualize");
   });
 });
+

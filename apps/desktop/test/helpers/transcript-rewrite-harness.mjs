@@ -33,6 +33,7 @@ const { registerSessionIpc } = load("../../electron/main/ipc/session-ipc.ts", {
   "../importers": {},
   "../services/session-collaboration": {},
   "../services/session-search": {},
+  "../experts/expert-launch": { validateSessionBaseModeSwitch: async () => undefined },
 });
 
 export function transcriptRewriteHarness(host, dataDir) {
@@ -58,7 +59,5 @@ export function transcriptRewriteHarness(host, dataDir) {
     replace: (input) => handlers.get(shared.IPC.invoke.sessionReplaceMessages)(input),
     deleteMessage: (input) => handlers.get(shared.IPC.invoke.sessionDeleteMessage)(input),
     retractPendingPrompt: (input) => handlers.get(shared.IPC.invoke.sessionRetractPendingPrompt)(input),
-    activateRevision: (input) => handlers.get(shared.IPC.invoke.sessionActivateRevision)(input),
-    saveRevision: (input) => handlers.get(shared.IPC.invoke.sessionSaveRevision)(input),
   };
 }

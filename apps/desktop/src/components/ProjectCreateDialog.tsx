@@ -201,9 +201,8 @@ function ProjectCreateDialogContent() {
         });
       }
     } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), {
-        variant: "error",
-      });
+      const message = error instanceof Error ? error.message : String(error);
+      showToast(message, { variant: "error" });
     } finally {
       busyRef.current = false;
       setBusy(false);

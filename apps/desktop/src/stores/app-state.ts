@@ -96,6 +96,12 @@ export type SessionHistoryWindow = {
 export type NavigationOptions = {
   /** Reuse an owning navigation's generation across nested async operations. */
   navigationIntent?: number;
+  /**
+   * Whether a project switch carries the active unsent New Task slot into the
+   * opened scope (the default). Session selection and forking pass `false`:
+   * they replace the active conversation instead of moving it.
+   */
+  carryUnsentDraft?: boolean;
 };
 
 export type RefreshSessionsOptions = {
@@ -244,7 +250,7 @@ export type AppState = {
     thinkingLevel: SessionThinkingLevel;
     permissionMode?: PermissionMode;
     fastMode?: boolean;
-  }) => Promise<void>;
+  }, targetSessionId?: string | null) => Promise<void>;
   /** Returns true once accepted unless concurrent smart Stop restores it. */
   sendPrompt: (
     content: string,
@@ -283,13 +289,12 @@ export type AppState = {
   retryLastPrompt: () => Promise<void>;
   clearError: () => void;
   dismissAssistantErrorMessage: (messageId: string) => void;
-  activateMessageRevision: (rootUserId: string, revisionIndex: number) => Promise<void>;
   deleteMessage: (messageId: string) => Promise<void>;
   rollbackWorkspaceChange: (
     messageId: string,
     snapshotId: string,
   ) => Promise<ReviewRollbackResult | null>;
-  abort: () => Promise<void>;
+  abort: (scope?: "turn" | "all") => Promise<void>;
   openProject: () => Promise<void>;
   closeProjectDialog: () => void;
   createProjectFromFolders: (input: {

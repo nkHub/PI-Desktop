@@ -1,6 +1,6 @@
 import { userMcpToolName } from "@pi-desktop/plugin-sdk";
 import type { UserMcpRuntime } from "../user-mcp";
-import { IPC, isActiveInProject, trustedExtensionCommandId, type ComposerCommand } from "@pi-desktop/shared";
+import { IPC, findSkillMentions, isActiveInProject, trustedExtensionCommandId, type ComposerCommand, type UserSkillRecord } from "@pi-desktop/shared";
 import { builtinSkills } from "../builtin-skills";
 import { builtinComposerCommands } from "../builtin-commands";
 import type { AgentExtensionBridge } from "../agent-extensions";
@@ -27,7 +27,7 @@ export type ComposerIpcDependencies = {
    * so a same-named skill from another mode, a plugin or the global catalog is a
    * different entry and a disabled or moved one is simply absent.
    */
-  modeSkills?: (mode: string) => Promise<Array<{
+  modeSkills?: (mode: string, sessionId?: string) => Promise<Array<{
     id: string;
     name: string;
     description?: string;
@@ -47,6 +47,10 @@ export type ComposerCommandOptions = {
    * list exactly as before: builtin, plugin and global user skills only.
    */
   mode?: string;
+  /** A user Skill catalog the caller already holds, used instead of reading a fresh one. */
+  userSkills?: ReadonlyArray<Pick<UserSkillRecord, "id" | "name" | "description">>;
+  /** Session whose saved PTC resources scope the mode-private Skills. */
+  sessionId?: string;
 };
 
 export type ComposerCommandService = {
@@ -72,9 +76,9 @@ export function createComposerCommandService({
    * nothing: the menu is a convenience here, and the send-time resolver refuses
    * the stale id on its own (`loadModeSkillDocument`), so hiding is enough.
    */
-  const loadModeSkillCommands = async (mode: string | undefined): Promise<ComposerCommand[]> => {
+  const loadModeSkillCommands = async (mode: string | undefined, sessionId?: string): Promise<ComposerCommand[]> => {
     if (!mode) return [];
-    const skills = await modeSkills?.(mode).catch(() => []);
+    const skills = await modeSkills?.(mode, sessionId).catch(() => []);
     return (skills ?? []).flatMap((skill) => skill.id
       ? [{
           name: `skill:${skill.id}`,
@@ -88,6 +92,8 @@ export function createComposerCommandService({
   const loadComposerSkillCommands = async (
     root: string | null,
     mode: string | undefined,
+    sessionId: string | undefined,
+    snapshot: ReadonlyArray<Pick<UserSkillRecord, "id" | "name" | "description">> | undefined,
   ): Promise<ComposerCommand[]> => {
     const builtins = builtinSkills({
       workspacePath: root,
@@ -102,7 +108,7 @@ export function createComposerCommandService({
         name: skill.name,
         description: skill.description,
       }));
-    const userSkills = (await activeUserSkills(root ?? undefined)).map((skill) => ({
+    const userSkills = (snapshot ?? await activeUserSkills(root ?? undefined)).map((skill) => ({
       id: skill.id,
       name: skill.name,
       description: skill.description,
@@ -123,13 +129,14 @@ export function createComposerCommandService({
     });
     // Mode-private entries come last and carry a mode-scoped id, so they never
     // collide with a builtin, plugin or global skill of the same local name.
-    return [...entries, ...(await loadModeSkillCommands(mode))];
+    return [...entries, ...(await loadModeSkillCommands(mode, sessionId))];
   };
 
   const buildComposerCommands = async (
-    root: string | null,
+    project: string | null,
     options: ComposerCommandOptions = {},
   ): Promise<ComposerCommand[]> => {
+    const root = project;
     await refreshUserMcp?.(root);
     await userMcp?.toolsForProject(root);
     const templates = await loadComposerTemplatesCached(root).catch(() => []);
@@ -161,6 +168,8 @@ export function createComposerCommandService({
     const skillCommands = await loadComposerSkillCommands(
       root,
       options.mode,
+      options.sessionId,
+      options.userSkills,
     ).catch(() => []);
     const statuses = userMcp?.listStatuses(root) ?? [];
     const ready = new Set(statuses
@@ -199,17 +208,26 @@ export function createComposerCommandService({
   return { buildComposerCommands };
 }
 
+export function commandMentions(content: string, commands: ComposerCommand[]) {
+  const first = content.match(/^\/(\S+)/)?.[1];
+  if (first && commands.some(item => item.name === first && item.kind !== "skill")) return null;
+  return findSkillMentions(content, new Map(commands.flatMap(item =>
+    item.kind === "skill" && item.skillId ? [[item.name, item.skillId] as const] : [],
+  )));
+}
+
 export function registerComposerIpc({
   registrar,
   optionalWorkspaceRoot,
   ...serviceDependencies
 }: ComposerIpcDependencies): ComposerCommandService {
   const service = createComposerCommandService(serviceDependencies);
-  registrar.handle(IPC.invoke.composerCommands, async (query?: { mode?: string }) => {
+  registrar.handle(IPC.invoke.composerCommands, async (query?: { mode?: string; sessionId?: string }) => {
     const root = await optionalWorkspaceRoot();
     const mode = typeof query?.mode === "string" && query.mode ? query.mode : undefined;
+    const sessionId = mode === "ptc" && typeof query?.sessionId === "string" ? query.sessionId : undefined;
     return {
-      commands: await service.buildComposerCommands(root, mode ? { mode } : {}),
+      commands: await service.buildComposerCommands(root, { mode, sessionId }),
     };
   });
   return service;

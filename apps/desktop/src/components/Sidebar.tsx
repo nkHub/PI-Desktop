@@ -41,7 +41,7 @@ import {
   updateProjectSessionExpansion,
 } from "../lib/sidebar-project-sessions";
 import { selectRecentSessions } from "../lib/sidebar-recent-sessions";
-import { useSidebarRecentSessionsSettings } from "../features/sessions/useSidebarRecentSessionsSettings";
+import { useSidebarRecentSessionsLayout } from "../features/sessions/useSidebarRecentSessionsLayout";
 import { SidebarRecentSessionsSection } from "./SidebarRecentSessionsSection";
 import { listableSessions } from "../lib/session-origin";
 import { sessionIsReusableEmpty } from "../lib/session-create";
@@ -64,7 +64,6 @@ import {
 import {
   ProjectRunBadge,
   ProjectRunCount,
-  ProjectRunRail,
 } from "./ProjectRunIndicator";
 import { formatSessionLink, sidebarModuleVisible } from "@pi-desktop/shared";
 import type { SessionSummary } from "@pi-desktop/shared";
@@ -319,14 +318,13 @@ export function Sidebar({
     registerDismissGuard: registerSessionHoverCardDismissGuard,
   } = useSessionHoverCard();
   const [expandedProjectSessions, setExpandedProjectSessions] = useState<Record<string, boolean>>({});
+  const recentLayout = useSidebarRecentSessionsLayout();
   const {
-    pageSize: recentSessionsPageSize,
-    foldable: recentSessionsFoldable,
     collapsed: recentSessionsCollapsed,
     limit: recentSessionsLimit,
     showMore: showMoreRecentSessions,
     toggleCollapsed: toggleRecentSessionsCollapsed,
-  } = useSidebarRecentSessionsSettings();
+  } = recentLayout;
   const [draggingSessionId, setDraggingSessionId] = useState<string | null>(null);
   const [dropProjectKey, setDropProjectKey] = useState<string | null>(null);
   const [projectsDropActive, setProjectsDropActive] = useState(false);
@@ -1033,7 +1031,6 @@ export function Sidebar({
     collapsed: projectCollapsed,
     expanded: expandedProjectSessions,
     limit: recentSessionsLimit,
-    pageSize: recentSessionsPageSize,
     recentCollapsed: recentSessionsCollapsed,
     showRecent: showSessionsSection,
     showProjects: showProjectsSection,
@@ -2176,9 +2173,6 @@ export function Sidebar({
     );
     const runIsLive = projectRunSummaryIsLive(runSummary);
     const showRunBadge = runningAffordances.badge && runIsLive;
-    const showRunRail = runningAffordances.rail && runIsLive;
-    // Counts belong to one affordance only: the rail's figures stand in for
-    // the badge when it is switched off, so both on never prints them twice.
     const showRunCount = runningAffordances.railCount && runIsLive;
 
     const renderProjectSessions = (sessions: typeof visibleSessions) => (
@@ -2195,7 +2189,7 @@ export function Sidebar({
     return (
       <section
         key={entry.key}
-        className={`sidebar-session-group project-group ${entry.meta.archived ? "archived" : ""} ${runIsLive ? "has-running-sessions" : ""} ${showRunRail ? "has-run-rail" : ""} ${collapsedProject ? "is-collapsed" : ""} ${dropProjectKey === entry.key ? "is-drop-target" : ""} ${draggingProjectKey === entry.key ? "is-dragging" : ""} ${dropIndicator?.key === entry.key ? (dropIndicator.insertAfter ? "is-drop-after" : "is-drop-before") : ""}`}
+        className={`sidebar-session-group project-group ${entry.meta.archived ? "archived" : ""} ${runIsLive ? "has-running-sessions" : ""} ${collapsedProject ? "is-collapsed" : ""} ${dropProjectKey === entry.key ? "is-drop-target" : ""} ${draggingProjectKey === entry.key ? "is-dragging" : ""} ${dropIndicator?.key === entry.key ? (dropIndicator.insertAfter ? "is-drop-after" : "is-drop-before") : ""}`}
         aria-labelledby={projectId}
         data-sidebar-project-group={entry.key}
         data-current-workspace={entry.active ? "true" : undefined}
@@ -2213,7 +2207,6 @@ export function Sidebar({
           onProjectDropTargetDrop(event, entry);
         }}
       >
-        {showRunRail ? <ProjectRunRail summary={runSummary} /> : null}
         <div
           className="sidebar-session-group-header"
           onClick={(event) => {
@@ -2487,7 +2480,6 @@ export function Sidebar({
             label={t("nav.recentSessions")}
             emptyLabel={t("nav.noRecentSessions")}
             collapsed={recentSessionsCollapsed}
-            foldable={recentSessionsFoldable}
             onToggleCollapsed={toggleRecentSessionsCollapsed}
             rows={visibleRecentSessions.length > 0
               ? renderSessionRows(visibleRecentSessions, { global: true, recent: true })
@@ -2495,6 +2487,7 @@ export function Sidebar({
             nextPageCount={recentNextPageCount}
             loadMoreLabel={t("nav.loadMoreCount", { count: recentNextPageCount })}
             onLoadMore={showMoreRecentSessions}
+            listHeight={recentLayout.height} onResize={recentLayout.resize}
             onOpenSectionMenu={(event) =>
               openSectionMenu("sessions", event.clientX, event.clientY)}
             onBodyScroll={() => {
