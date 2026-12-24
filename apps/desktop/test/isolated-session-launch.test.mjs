@@ -23,17 +23,24 @@ test("an isolated session launches in its worktree with its project's configurat
     await writeFile(join(project, "AGENTS.md"), "MAIN CHECKOUT RULES\n");
     await writeFile(join(worktree, "AGENTS.md"), "SESSION BRANCH RULES\n");
 
-    const bundle = join(temp, "session-launch.mjs");
+    const bundleDir = join(temp, "bundle");
     await build({
-      entryPoints: [join(root, "apps/desktop/electron/main/runtime/session-launch.ts")],
-      outfile: bundle,
+      stdin: {
+        contents: `export { createSessionLaunchRuntime } from "./runtime/session-launch";`,
+        resolveDir: join(root, "apps/desktop/electron/main"),
+      },
+      outdir: bundleDir,
       bundle: true,
       platform: "node",
       format: "esm",
       packages: "external",
+      splitting: true,
       nodePaths: [join(root, "apps/desktop/node_modules")],
     });
-    const { createSessionLaunchRuntime } = await import(pathToFileURL(bundle).href);
+    // Split output keeps the Electron certificate-retry chunk lazy: the entry
+    // chunk never imports `electron`, so plain Node can load the production
+    // launch code without an app runtime.
+    const { createSessionLaunchRuntime } = await import(pathToFileURL(join(bundleDir, "stdin.js")).href);
 
     const provider = {
       id: "fixture-provider",

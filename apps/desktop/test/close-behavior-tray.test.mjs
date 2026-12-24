@@ -142,7 +142,7 @@ test("explicit quit asks for confirmation except automated probes", () => {
     /!state\.quitConfirmed && !isAutomatedMode/,
     "automated probes are the only confirmation exemption",
   );
-  assert.match(body, /confirmQuitDialog\(\)/);
+  assert.match(body, /confirmExplicitQuit\(\)/);
   // Window-close Quit already chose to exit in the close-behavior dialog.
   assert.match(
     windowSource,

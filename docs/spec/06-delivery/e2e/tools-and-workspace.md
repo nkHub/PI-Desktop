@@ -3,6 +3,27 @@
 > Part of the [E2E test plan](../04-e2e-test-plan.md). Agent tools, permissions, files, projects, worktrees, browser, and computer use.
 > Scenario template, gates, and traceability live in the plan.
 
+## E2E-REQUEST-LIFECYCLE
+
+Run `node scripts/e2e-async-scheduling.mjs` with the built Desktop, real Host
+and sidecar, an isolated profile and the local streaming fixture. Queue input
+while delegates run. Assert the next request reads the integrated answer,
+only the last eligible response notifies, and Stop All preserves spent usage
+without late reports. Mix three separately released workers and a yielded
+shell command before two FIFO prompts. Check three groups with 35/5/5 tokens.
+Drive 40 batches with 41 findings, expand and collapse a single process, reload
+and restart the app. Require all physical turn IDs, a single 405-token total
+matching the ledger, one notification and a readable final response.
+Stop only the parent, remove a queued message, promote another and stop one
+worker. Require the surviving report to join its original request (15/5 tokens).
+Restart with a held queue and require one dispatch after controller attachment.
+Release four yielded commands with the same exit code: three error reports
+must reach the model, the fourth intent must fail without another prompt,
+and only the queued answer can notify (40/5 tokens). A healthy daemon must
+allow the queue to drain before it exits, without billing for shutdown (10/5).
+Run `scripts/e2e-background-continuation.mjs` with and without `--finite` to
+distinguish finite delivery from a healthy resident process.
+
 ## E2E-SESSION-ARTIFACTS-host
 
 Run `node scripts/e2e-session-artifacts.mjs` with the candidate Host binary
@@ -599,6 +620,71 @@ journeys cover successful reads, saves and directory browsing.
 - **Status**: Unit-covered (`project-edit.test.mjs`,
   `sidebar-preferences.test.mjs`); rendered scenario Draft, with primary
   promotion covered by `node scripts/e2e-project-edit.mjs`
+
+## E2E-PROJECT-shared-secondary-roots
+
+- **Preconditions**: One project owns a folder as primary and has a saved chat
+  there. A second project has a different primary. A third project already
+  uses the first project's folder as a secondary root. An older chat is bound
+  to an exclusive secondary folder. An independent project has a saved chat in a
+  folder no project group owns, and another folder is empty.
+- **Steps**:
+  1. In Settings → Projects, edit the second project and add the first
+     project's primary folder. Inspect its membership and access labels.
+     Remove the pending folder and add it again.
+  2. Try to save with the shared folder as primary. Keep it as a secondary
+     folder, save again, and reopen the editor.
+  3. Run an absolute-path Write in the shared folder from the second project's
+     session. Compare it with a Write in an unrelated root of the first project.
+     Open the older chat and check its group context and file references.
+  4. With both projects mapped for sync, compare their root identities.
+     In the LAN WebUI reverse project order, archive the owner and try sending
+     to its chat. Restore the owner. Try removing the borrowing project's
+     primary from the sidebar with the shared folder next in line.
+  5. Search for the first project's chat in Projects. Compare the two project
+     counts and conversation lists, then delete the second project while the
+     first project's chat has active work.
+  6. Edit the second project, add the independent project's folder, inspect its
+     folder label, and save. Replace it with the empty folder and save. Open the
+     third project's editor, check the label of the folder it borrows, then
+     delete the first project and reopen the third project.
+  7. Try to add the older chat's exclusive folder to a second project, then
+     promote that folder to primary in the project that uses it and add it
+     again.
+- **Expected**: The editor names the primary owner and other secondary project.
+  The access hint appears while a new secondary folder is pending. It clears
+  when the folder is removed or marked primary. The primary conflict names the
+  owner, the secondary save succeeds, and reopening shows the folder memberships
+  without the access hint. A folder that is still an independent project is
+  labeled as that project's primary folder, and saving it as an additional
+  folder is refused with a message naming it, while an empty folder saves
+  normally. A folder another project already uses as an additional folder is
+  refused the same way until it becomes a primary folder, after which both
+  projects register it and the folder keeps the owner's context. Detaching a root
+  another project still registers, or demoting it from the primary root, is
+  refused until that project drops it. The
+  shared root
+  permits in-place writes under the
+  session's permission mode, while an unrelated path follows the external-path
+  approval flow. The older chat still resolves its sole group's instructions,
+  memory, and roots. Search and totals include the shared root, with the chat
+  listed under its primary owner. Deleting the borrowing project
+  preserves the owner's project, session, and running turn. Deleting the owner
+  removes its chats with it and leaves the folder registered by every borrowing
+  project, which then resolves that folder's context to its sole remaining
+  member. Sync keeps distinct
+  primary identities. The phone always lists the chat under its owner and
+  blocks sending while that owner is archived. A failed sidebar promotion
+  identifies the owner. On Windows a case-distinct secondary never inherits
+  the other spelling's private roots.
+- **Specs linked**: 03-runtime/06-host-rpc-protocol.md (Projects),
+  04-ux/08-component-spec.md (project editor).
+- **Acceptance**: C (project editing), D (workspace identity), F (persistence).
+- **Milestone**: M5
+- **Status**: Host RPC and archive model regressions, with the editor's
+  membership labels, write-access hint and primary-folder conflict exercised by
+  the Electron project-edit probe; the ownership refusal copy mapping is
+  covered by the renderer unit tests instead of that probe.
 
 ## E2E-PROJECT-relocate-single-root-with-existing-sessions
 
@@ -2407,7 +2493,11 @@ are withdrawn with ADR 0165.
   `@apps/desktop/src/App.tsx`. 7) Add a workspace directory link to an
   outside `page.md`, a second in-root `page.md`, and a link to an in-root file;
   check the exact linked path and a shorthand `page.md`. Repeat with a session
-  scratch directory link, and check a dangling link.
+  scratch directory link, and check a dangling link. 8) On Windows, click
+  inline and reference-style Markdown links to files under `.tmp` and
+  `_reports` directories, including Unicode names and spaces, in project and
+  temporary sessions. Include an angle-bracket UNC destination with a dotted
+  directory and a spaced Unicode filename.
 - **Expected**:
   - Opening the session paints the transcript without throwing.
   - Each chat path opens `apps/desktop/src/App.tsx` in the File Manager
@@ -2419,6 +2509,9 @@ are withdrawn with ADR 0165.
     targets, while an outside absolute path and a `~/` path stay plain text.
   - An absolute path under the workspace resolves to its workspace-relative
     target.
+  - Native Windows link destinations retain separators before punctuation;
+    `C:\work\.tmp\report.md` opens the same file as its inline-code path, and
+    UNC destinations retain both leading separators and the `.tmp` separator.
   - The markdown-file `../` link opens `docs/spec/00-baseline.md`, not a
     workspace-root `spec/00-baseline.md`.
   - A `../../../outside.ts` link from `docs/adr` stays inert.
@@ -3242,6 +3335,10 @@ session data is used.
   for eligible local parent Agent sessions (explicit `false` disables it);
   yielded finite commands auto-deliver terminal outcomes while explicit daemons
   auto-deliver only on abnormal failure (`failed`).
+  For a local Agent request with three subagents and five staggered background
+  tests, check that the model receives guidance to omit `runInBackground` for
+  the tests. Verify successful `on_settle` results can resume the parent
+  after the last subagent report without polling or another user message.
   Main refuses a pending automatic turn in PTC without appending a tool result.
   Host also denies automatic continuation registration in PTC regardless of the
   caller's mode hint.

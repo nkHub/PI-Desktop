@@ -31,6 +31,7 @@ import {
   type McpControlController,
   type McpControlInvokeInput,
 } from "../mcp-control";
+import { deliverControlRendererEvent } from "../session-open-activation";
 import type { ModelsDevCatalog } from "../models-dev-catalog";
 import type { HostProcess } from "../host-process";
 import type { Logger } from "../logger";
@@ -68,6 +69,7 @@ export type StartupDependencies = {
    * be derived from the startup state alone.
    */
   isSessionBusy: (sessionId: string) => boolean;
+  isQuitting: () => boolean;
   hasPendingTranscriptMessage?: (sessionId: string, messageId: string) => Promise<boolean>;
   getHost: () => HostProcess | null;
   getMainWindow: () => BrowserWindow | null;
@@ -103,6 +105,8 @@ export type StartupDependencies = {
   applyPluginLauncherShortcut: (keybindings?: KeybindingOverrides) => void;
   applyToggleWindowShortcut: (keybindings?: KeybindingOverrides) => void;
   ensureWindow: () => Promise<boolean>;
+  /** Reveal the main window for an explicit plugin session-open gesture. */
+  revealMainWindow: () => Promise<boolean>;
   bootHostStatus: (bootError: unknown) => unknown;
   flushPendingApplicationMenuCommands: () => void;
   getSidecar?: () => unknown;
@@ -201,6 +205,10 @@ export function registerApplicationStartup(deps: StartupDependencies): void {
       channels: IPC.invoke,
       getHost,
       isSessionBusy,
+      isQuitting: deps.isQuitting,
+      onRequestIdle: (sessionId, turnId) => sendToRenderer(IPC.event.agentMessage, {
+        sessionId, turnId, ts: Date.now(), event: { type: "request_idle" },
+      }),
       hasPendingTranscriptMessage: deps.hasPendingTranscriptMessage,
       onQueueChange: (event) => {
         sendToRenderer(IPC.event.agentQueueChanged, event);
@@ -212,9 +220,16 @@ export function registerApplicationStartup(deps: StartupDependencies): void {
       invoke: invokeIpc,
       channels: IPC.invoke,
       invokeSessionCollaboration: deps.invokeSessionCollaboration,
-      onOperationComplete: async (operation, result, args, source) => {
+      onOperationComplete: async (operation, result, args, source, userGesture) => {
         const event = mcpControlRendererEvent(operation, result, args, source);
-        if (event) sendToRenderer(IPC.event.sessionsChanged, event);
+        await deliverControlRendererEvent({
+          event,
+          operationId: operation.id,
+          source,
+          userGesture,
+          revealMainWindow: deps.revealMainWindow,
+          send: (rendererEvent) => sendToRenderer(IPC.event.sessionsChanged, rendererEvent),
+        });
       },
     });
     state.desktopControl = control;

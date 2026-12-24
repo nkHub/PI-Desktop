@@ -14,6 +14,7 @@ import {
 import { useAppStore } from "../stores/app-store";
 import { OverlayBackdrop, Button, Input, TooltipButton } from "./ui";
 import { ProjectFolderPicker } from "./ProjectFolderPicker";
+import { localizeProjectGroupError } from "../lib/project-group-errors";
 import {
   IconBranch,
   IconClose,
@@ -201,7 +202,8 @@ function ProjectCreateDialogContent() {
         });
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const localized = localizeProjectGroupError(error, t);
+      const message = localized instanceof Error ? localized.message : String(localized);
       showToast(message, { variant: "error" });
     } finally {
       busyRef.current = false;
@@ -332,9 +334,14 @@ function ProjectCreateDialogContent() {
             </section>
 
             {source === "local" ? (
-              <ProjectFolderPicker folders={folders} busy={busy} pickerBusy={folderPickerBusy}
-                onAdd={() => void addFolders()}
-                onRemove={(path) => setFolders((current) => current.filter((item) => item !== path))} />
+              <>
+                <ProjectFolderPicker folders={folders} busy={busy} pickerBusy={folderPickerBusy}
+                  onAdd={() => void addFolders()}
+                  onRemove={(path) => setFolders((current) => current.filter((item) => item !== path))} />
+                {folders.length > 1 ? (
+                  <p className="project-edit-dialog-description">{t("project.secondaryFolderAccess")}</p>
+                ) : null}
+              </>
             ) : (
               <section
                 className="project-create-dialog-section project-create-dialog-clone"

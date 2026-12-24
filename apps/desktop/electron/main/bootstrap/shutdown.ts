@@ -16,6 +16,7 @@ import type { McpOAuthManager } from "../mcp-oauth";
 import { runConfirmedQuitTeardown } from "./confirmed-quit";
 
 const QUIT_TURN_SETTLE_BUDGET_MS = 2_000;
+const QUIT_ACTIVITY_TIMEOUT_MS = 1_000;
 
 export type ShutdownState = {
   shutdownComplete: boolean;
@@ -48,6 +49,8 @@ export type ShutdownDependencies = {
   composerSuggestion?: Pick<ComposerSuggestionRelay, "dispose">;
   logger: Pick<Logger, "app">;
   confirmQuitDialog: () => Promise<boolean>;
+  hasActiveSessionWork: () => boolean;
+  requiresQuitConfirmationForFocus?: () => boolean;
   disposePowerSaveBlockers: () => void;
   disposeSystemProxyRelay?: () => Promise<void>;
   disposeContinuations?: () => void;
@@ -73,11 +76,53 @@ export function registerShutdownHandlers({
   composerSuggestion,
   logger,
   confirmQuitDialog,
+  hasActiveSessionWork,
+  requiresQuitConfirmationForFocus = () => false,
   disposePowerSaveBlockers,
   disposeSystemProxyRelay,
   disposeContinuations,
 }: ShutdownDependencies): void {
   let quitConfirmationPending = false;
+  // Only a fresh, complete idle result may skip the warning. A busy or
+  // restarting backend must never leave Quit waiting on an RPC indefinitely.
+  async function confirmExplicitQuit(): Promise<boolean> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const host = getHost();
+      const sidecar = getSidecar();
+      if (!host || !sidecar || requiresQuitConfirmationForFocus() || hasActiveSessionWork()) {
+        return confirmQuitDialog();
+      }
+      const [background, runtime] = await Promise.race([
+        Promise.all([
+          host.call<{ tasks: { state: string; continuation?: string }[] }>("backgroundTasks.list", {}, QUIT_ACTIVITY_TIMEOUT_MS),
+          sidecar.call<{ busy: boolean }>("sidecar.health"),
+        ]),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("quit activity check timed out")), QUIT_ACTIVITY_TIMEOUT_MS);
+        }),
+      ]);
+      if (
+        getHost() === host &&
+        getSidecar() === sidecar &&
+        runtime.busy === false &&
+        background.tasks.every(({ state, continuation }) =>
+          ["exited", "failed", "stopped"].includes(state) &&
+          // Started is a claim receipt; live successor turns are checked locally.
+          (continuation === undefined || ["started", "consumed", "cancelled", "failed"].includes(continuation)),
+        ) &&
+        !requiresQuitConfirmationForFocus() &&
+        !hasActiveSessionWork()
+      ) return true;
+    } catch {
+      logger.app("lifecycle", "warn", "could not verify idle state before quit");
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    // An update may have committed shutdown while the probe was pending.
+    return state.quitting ? false : confirmQuitDialog();
+  }
+
   app.on("window-all-closed", () => {
     // The D216 tray is resident on every platform, so its presence says nothing
     // about whether the app should survive a closed window — the user's close
@@ -96,31 +141,29 @@ export function registerShutdownHandlers({
     if (!hasSingleInstanceLock) return;
     if (state.shutdownComplete) return;
     event.preventDefault();
-    if (state.shutdownPromise || quitConfirmationPending) return;
+    if (state.shutdownPromise) return;
 
-    // Show a confirmation dialog on the first explicit quit (Cmd+Q, tray quit,
-    // application-menu Quit). The data-saving shutdown runs after confirmation.
+    // Coalesce Cmd+Q, tray and menu requests across the check and any dialog.
     // Skip confirmation in automated probe/capture modes where no human is
     // present to interact with the dialog.
     const isAutomatedMode =
       process.env.PI_DESKTOP_BOOT_PROBE === "1" ||
       process.env.PI_DESKTOP_SUPERVISION_PROBE === "1" ||
       process.env.PI_DESKTOP_CAPTURE === "1";
+    if (quitConfirmationPending) return;
     if (!state.quitConfirmed && !isAutomatedMode) {
-      state.quitConfirmed = true;
       quitConfirmationPending = true;
-      void confirmQuitDialog().then(
+      void confirmExplicitQuit().then(
         (confirmed) => {
           quitConfirmationPending = false;
           if (confirmed) {
+            state.quitConfirmed = true;
             app.quit();
-          } else {
-            // User cancelled: allow future quit requests to prompt again.
-            state.quitConfirmed = false;
           }
         },
         (error: unknown) => {
           quitConfirmationPending = false;
+          state.quitConfirmed = true;
           logger.app("lifecycle", "warn", "quit confirmation failed; allowing shutdown", {
             data: String(error),
           });
