@@ -1318,7 +1318,8 @@ type Block =
 - A `kind: "session"` block is a conversation reference: it stores the session
   id it names, the display title, and the bounded excerpt quoted to the model,
   so a later turn reads the same reference instead of re-reading the referenced
-  conversation. The excerpt bound, the same-project rule, and the
+  conversation. This snapshot does not grant live or recursive access.
+  The excerpt bound, same-group and explicit local cross-group rules, and the
   `<session_reference>` prompt block belong to the reference contract
   (`04-ux/08-component-spec.md` §20B); the host stores exactly what it is given
   and never reads the referenced session to build one.
@@ -1465,9 +1466,15 @@ file, including approved external, scratch and visualization targets. A native
 execution uses its Review snapshot ID. A command uses a fresh UUID. A
 `declared` version records the authorized absolute destination at presentation
 time, independently of the command or writer that may have produced it.
-At commit, the original turn must still have a top-level user prompt in the
-same session. Internal turns without one retain no version and emit no change
-notification. Explicit presentation then reports `ARTIFACT_UNAVAILABLE`.
+Automatic Bash and TaskReport turns inherit only an unambiguous request root
+from a trusted handoff. Host verifies the root's top-level user prompt in the
+same session at admission and again at version commit. Managed output paths
+and all three version sources use this owner. The execution UUID or Review
+snapshot stays distinct. Neither the latest prompt nor transcript metadata
+can choose the owner. Internal turns without a visible owner retain no version
+and emit no change notification. Explicit presentation then reports
+`ARTIFACT_UNAVAILABLE`. Removing the owning prompt prunes its versions,
+including those produced by later continuations.
 
 `session_artifact_objects` maps `(session_id, SHA-256)` to one UUID-named file
 under `session-artifacts/<session>/objects/`. The Host verifies the size and

@@ -58,7 +58,6 @@ import {
   clampWorkPanelWidth,
   workPanelGestureMinimum,
   workPanelLayout,
-  workPanelRequestedWidth,
   workPanelResetWidth,
   workPanelWidthBounds,
 } from "../../lib/work-panel-resize";
@@ -72,6 +71,8 @@ const TAB_ICONS = {
 } as const;
 
 type WorkPanelResizeState = {
+  sessionId: string | undefined;
+  tabId: string | null;
   pointerId: number;
   startClientX: number;
   startWidth: number;
@@ -163,6 +164,8 @@ export function WorkPanel({
   exiting = false,
   onExitAnimationEnd,
   containerWidth = 0,
+  requestedWidth: width,
+  onCommitWidth: setWidth,
   sidebarCollapsed = false,
   sidebarExiting = false,
   sidebarWidth = 0,
@@ -181,6 +184,8 @@ export function WorkPanel({
   onExitAnimationEnd?: () => void;
   /** Current renderer shell width used for the three-column budget. */
   containerWidth?: number;
+  requestedWidth: number;
+  onCommitWidth: (width: number) => void;
   /** Sidebar state is part of the shared shell budget. */
   sidebarCollapsed?: boolean;
   /** Keep the dock in the budget while `sidebar-out` still occupies flex space. */
@@ -207,8 +212,8 @@ export function WorkPanel({
   // Sidebar views are full pages of their own, never work panel tabs: they
   // are not offered here, and a stored tab naming one no longer resolves.
   const pluginViews = workPanelViews(useAppStore((s) => s.pluginViews));
-  const width = useAppStore((s) => s.workPanelWidth);
-  const yieldedWidth = useAppStore((s) => s.workPanelYieldedWidth);
+  const compactTrial = useAppStore((s) => s.workPanelEditor?.trial &&
+    s.workPanelTabs.some(tab => tab.id === s.activeWorkPanelTabId && tab.resource === s.workPanelEditor?.ref));
   const activateTab = useAppStore((s) => s.activateWorkPanelTab);
   const reorderTabs = useAppStore((s) => s.reorderWorkPanelTabs);
   const closeTab = useAppStore((s) => s.closeWorkPanelTab);
@@ -217,7 +222,6 @@ export function WorkPanel({
   const closeAllTabs = useAppStore((s) => s.closeAllWorkPanelTabs);
   const openNewWorkPanelTab = useAppStore((s) => s.openNewWorkPanelTab);
   const replaceWorkPanelTab = useAppStore((s) => s.replaceWorkPanelTab);
-  const setWidth = useAppStore((s) => s.setWorkPanelWidth);
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? null;
   const tools = workPanelTools(t, pluginViews);
   const tabSignature = JSON.stringify(
@@ -264,17 +268,8 @@ export function WorkPanel({
       : (panelDragWidth ?? width) +
         (sidebarOccupiesBudget ? sidebarWidth : 0) +
         MAIN_PANE_MIN_WIDTH;
-  // A drag preview is an explicit width; otherwise the panel asks for its
-  // preferred width, or the width it lent to a manually reopened sidebar.
-  const requestedPanelWidth =
-    panelDragWidth ??
-    workPanelRequestedWidth({
-      containerWidth: budgetWidth,
-      sidebarWidth,
-      sidebarCollapsed: !sidebarOccupiesBudget,
-      preferredWidth: width,
-      yieldedWidth,
-    });
+  // The shell owns preferences, temporary editor splits and sidebar loans.
+  const requestedPanelWidth = panelDragWidth ?? width;
   const layout = workPanelLayout({
     containerWidth: budgetWidth,
     sidebarWidth,
@@ -287,8 +282,8 @@ export function WorkPanel({
   const isResizing = panelDragWidth !== null;
 
   useLayoutEffect(() => {
-    if (!exiting && layout.shouldCollapseSidebar) onAutoCollapseSidebar?.();
-  }, [exiting, layout.shouldCollapseSidebar, onAutoCollapseSidebar]);
+    if (!exiting && !compactTrial && layout.shouldCollapseSidebar) onAutoCollapseSidebar?.();
+  }, [exiting, compactTrial, layout.shouldCollapseSidebar, onAutoCollapseSidebar]);
 
   useEffect(() => {
     if (isResizing) {
@@ -749,7 +744,9 @@ export function WorkPanel({
       if (drag.frame) cancelAnimationFrame(drag.frame);
       if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId);
       setPanelDragWidth(null);
-      if (!cancelled && drag.currentWidth !== drag.startWidth) {
+      const state = useAppStore.getState();
+      if (!cancelled && drag.currentWidth !== drag.startWidth && state.workPanelOpen &&
+          state.activeSessionId === drag.sessionId && state.activeWorkPanelTabId === drag.tabId) {
         setWidth(drag.currentWidth);
       }
     },
@@ -766,6 +763,8 @@ export function WorkPanel({
       event.currentTarget.focus({ preventScroll: true });
       const startWidth = clampWorkPanelWidth(renderPanelWidth, panelMinimum);
       panelResizeState.current = {
+        sessionId: activeSessionId,
+        tabId: activeTabId,
         pointerId: event.pointerId,
         startClientX: event.clientX,
         startWidth,
@@ -776,7 +775,7 @@ export function WorkPanel({
       setPanelDragWidth(startWidth);
       event.currentTarget.setPointerCapture(event.pointerId);
     },
-    [maximized, panelMinimum, renderPanelWidth],
+    [activeSessionId, activeTabId, maximized, panelMinimum, renderPanelWidth],
   );
 
   const onPanelResizeMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {

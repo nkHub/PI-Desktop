@@ -276,6 +276,14 @@ export function ProjectsPage() {
   const addProject = () =>
     void openProject().then(() => setRecents(loadRecentProjects()));
 
+  const openProjectFolder = (path: string) => {
+    void api.openProjectFolder(path).catch((error) => {
+      showToast(error instanceof Error ? error.message : String(error), {
+        variant: "error",
+      });
+    });
+  };
+
   const deletePaths = deleteFor ? projectDeletionPaths(deleteFor, durableProjects) : new Set<string>();
   const deleteSessions = deleteFor
     ? sessions.filter((session) => deletePaths.has(normalizeProjectPath(session.projectPath) ?? ""))
@@ -331,18 +339,6 @@ export function ProjectsPage() {
   return (
     <div className="settings-stack">
       <div className="projects-toolbar">
-        <SegmentedControl
-          value={sort}
-          onChange={(mode) => setSort(mode)}
-          options={[
-            { value: "recent", label: t("project.sortRecent") },
-            { value: "name", label: t("project.sortName") },
-          ]}
-          label={t("project.sortBy")}
-          role="group"
-          className="projects-sort"
-          itemClassName="projects-sort-btn"
-        />
         <div className="projects-search-wrap">
           <IconSearch size={14} aria-hidden="true" />
           <input
@@ -385,6 +381,18 @@ export function ProjectsPage() {
             })}
           </span>
         ) : null}
+        <SegmentedControl
+          value={sort}
+          onChange={(mode) => setSort(mode)}
+          options={[
+            { value: "recent", label: t("project.sortRecent") },
+            { value: "name", label: t("project.sortName") },
+          ]}
+          label={t("project.sortBy")}
+          role="group"
+          className="projects-sort"
+          itemClassName="projects-sort-btn"
+        />
         <div className="projects-toolbar-actions">
           <Button variant="primary" onClick={addProject}>
             <IconPlus size={14} />
@@ -451,6 +459,23 @@ export function ProjectsPage() {
                   locale={locale}
                   onOpenSession={(sessionId) =>
                     void openProjectSession(project.path, sessionId)
+                  }
+                  onOpenFolder={() => openProjectFolder(project.path)}
+                  onEditInstructions={() =>
+                    setInstructionsFor({
+                      name: project.name,
+                      path: project.path,
+                      groupId: project.groupId,
+                      legacy: project.legacy,
+                    })
+                  }
+                  onEditMemory={() =>
+                    setMemoryFor({
+                      name: project.name,
+                      path: project.path,
+                      groupId: project.groupId,
+                      legacy: project.legacy,
+                    })
                   }
                   onNewTask={() => void startTask(project.path)}
                   onRenameSession={setRenameFor}

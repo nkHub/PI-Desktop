@@ -6,9 +6,6 @@ import { flattenCatalog } from "@pi-desktop/i18n/locale-info";
 import { en } from "@pi-desktop/i18n/locales/en";
 import { lanEn, lanZh } from "./locales/lan";
 import { MAC_TRAFFIC_LIGHT_EDGE_DIP } from "@pi-desktop/shared";
-import App from "./App";
-import { ErrorBoundary, RoutePending } from "./features/app/chrome";
-import { initLanguageSync } from "./lib/app-language";
 import { installDevReactMeasureGuard } from "./lib/dev-react-measure-guard";
 import { installScrollbarReveal } from "./lib/scrollbar-reveal";
 import "./styles/globals.css";
@@ -17,13 +14,16 @@ if (import.meta.env.DEV) {
   installDevReactMeasureGuard();
 }
 
-const rendererSurface = new URLSearchParams(window.location.search).get("surface");
+const query = new URLSearchParams(window.location.search);
+const canvas = location.protocol === "pi-theme-canvas:" && query.get("themeCanvas") === "1" && window.parent !== window;
+const preview = canvas || query.get("themePreview") === "1";
+const rendererSurface = preview ? null : query.get("surface");
 if (rendererSurface) document.documentElement.dataset.surface = rendererSurface;
 document.documentElement.dataset.theme = "dark";
 // Window-chrome layout differs per OS (traffic lights left on macOS,
 // controls overlay right on Windows/Linux); set before first paint.
 document.documentElement.dataset.platform =
-  window.piDesktop?.platform ?? "darwin";
+  preview ? "win32" : window.piDesktop?.platform ?? "darwin";
 // The macOS traffic lights are native views with a fixed footprint; the space
 // the shell leaves clear for them derives from the same shared constant the
 // main process positions them with (styles/tokens.css). Only macOS has them —
@@ -36,7 +36,7 @@ if (document.documentElement.dataset.platform === "darwin") {
 }
 // Scrollbars are transparent at rest (base.css); this marks the scrolling
 // element so the thumb shows while it moves, not only under the pointer.
-installScrollbarReveal(document);
+if (!preview) installScrollbarReveal(document);
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {
@@ -69,7 +69,9 @@ const PluginLauncher = React.lazy(() =>
 );
 
 async function startRenderer(): Promise<void> {
-  const root = ReactDOM.createRoot(rootContainer);
+  const business = preview ? null : Promise.all([
+    import("./App"), import("./features/app/chrome"), import("./lib/app-language"),
+  ]);
   await i18n.use(initReactI18next).init({
     lng: "en",
     fallbackLng: "en",
@@ -86,6 +88,16 @@ async function startRenderer(): Promise<void> {
     interpolation: { escapeValue: false },
   });
   document.documentElement.lang = "en";
+  if (canvas) {
+    const { installLiveFrame } = await import("./theme-preview/live-frame");
+    return installLiveFrame(rootContainer);
+  }
+  if (!business) {
+    const { installPreview } = await import("./theme-preview/install");
+    return installPreview(rootContainer);
+  }
+  const [{ default: App }, { ErrorBoundary, RoutePending }, { initLanguageSync }] = await business;
+  const root = ReactDOM.createRoot(rootContainer);
   root.render(
     <React.StrictMode>
       <RoutePending />
@@ -112,4 +124,12 @@ async function startRenderer(): Promise<void> {
   }
 }
 
-void startRenderer().catch(showRendererError);
+declare global {
+  interface Window {
+    themePreviewReady?: Promise<void>;
+  }
+}
+
+const startup = startRenderer();
+if (preview) window.themePreviewReady = startup;
+void startup.catch(showRendererError);

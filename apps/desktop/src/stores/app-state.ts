@@ -268,6 +268,8 @@ export type AppState = {
     draft?: ComposerDraftSnapshot,
     targetSessionId?: string,
     onAccepted?: (sessionId: string) => void,
+    /** Alt+Enter on an idle draft promotes ahead of waiting rows after normal checks. */
+    immediateSend?: boolean,
   ) => Promise<boolean>;
   sendPlanRevision: (proposal: PlanProposal, content: string, draft?: ComposerDraftSnapshot) => Promise<boolean>;
   steerPrompt: (content: string, draft?: ComposerDraftSnapshot) => Promise<boolean>;
@@ -275,6 +277,7 @@ export type AppState = {
     content: string,
     draft?: ComposerDraftSnapshot,
     sessionId?: string,
+    immediateSend?: boolean,
   ) => Promise<boolean>;
   removeQueuedPrompt: (promptId: string) => void;
   /** Move one waiting row past its neighbour; promoted rows stay locked. */
@@ -373,6 +376,8 @@ export type AppState = {
   }) => SessionSummary[];
   getSortedProjects: () => ProjectWorkspace[];
   refreshProviders: () => Promise<void>;
+  setModelContextPercent: (providerId: string, modelId: string, percent: number) => Promise<boolean>;
+  pendingModelContextSave: (sessionId: string) => Promise<boolean> | undefined;
   /** Load a provider's model list into the cache (no-op when cached). */
   loadProviderModels: (providerId: string) => Promise<void>;
   refreshPlugins: () => Promise<void>;
@@ -441,6 +446,8 @@ export type AppState = {
   fileManagerTabReceipts: Record<string, string>;
   /** The user's preferred panel width; persisted, never below the regular minimum. */
   workPanelWidth: number;
+  /** A live editor owns the shared width, never the ordinary panel preference. */
+  workPanelEditor?: { ref: string; trial: boolean };
   /**
    * Runtime-only width a manual sidebar reopen lends to the sidebar. It ends
    * when the sidebar collapses or the user resizes the panel.

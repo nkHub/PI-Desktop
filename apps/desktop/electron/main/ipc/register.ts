@@ -8,6 +8,7 @@ import type { HostProcess } from "../host-process";
 import { registerAgentExtensionIpc } from "../agent-extensions-ipc";
 import { readNpmPath, writeNpmPath } from "../npm-preferences";
 import type { SessionSkillScopes } from "../runtime/session-skill-scopes";
+import { markComposerReferences } from "../session-references";
 import { registerAgentIpc } from "./agent-ipc";
 import { registerAppIpc } from "./app-ipc";
 import { registerDiagnosticsIpc } from "./diagnostics-ipc";
@@ -218,7 +219,15 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
       return result;
     };
     ipcHandlers.set(channel, handler);
-    ipcMain.handle(channel, async (_event, ...args) => wrap(async () => handler(...args)));
+    ipcMain.handle(channel, async (event, ...args) =>
+      wrap(async () => {
+        if ((channel === IPC.invoke.agentPrompt || channel === IPC.invoke.agentSteer || channel === IPC.invoke.agentQueuePush) &&
+            event.sender === getMainWindow()?.webContents && event.senderFrame === event.sender.mainFrame) {
+          markComposerReferences(args[0]);
+        }
+        return handler(...args);
+      }),
+    );
   };
   const handleWithEvent = (
     channel: string,
@@ -338,7 +347,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
   registerGoalsIpc({
     registrar,
     getHost,
-    continueRun: (sessionId) => dependencies.modeServices.runs.continueResumedGoal(sessionId),
+    continueRun: (sessionId, result) => dependencies.modeServices.runs.continueResumedGoal(sessionId, result),
   });
   const invalidateCacheWarming = async () => {
     await getSidecar()?.call("agent.invalidateCacheWarming", { all: true }).catch(() => undefined);

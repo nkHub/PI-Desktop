@@ -319,6 +319,7 @@ const pluginServices = createPluginServices({
     return applicationLifecycle.resolveAppearance();
   },
   getWorkspacePath: currentWorkspacePath,
+  resolveSessionModel: (...args) => createdSessionLaunchRuntime.resolveSessionModel(...args),
   resolveAgentRuntimeLaunch: (...args) => {
     if (!sessionLaunchRuntime) {
       throw new Error("session launch runtime is not initialized");
@@ -546,8 +547,8 @@ const {
 } = applicationLifecycle;
 
 wirePluginThemeRuntimeServices({
-  plugins,
-  getHost,
+  plugins, getHost,
+  appearance: applicationAppearanceState,
   sendToRenderer,
   applyAppThemePreference,
   broadcastAppearance,

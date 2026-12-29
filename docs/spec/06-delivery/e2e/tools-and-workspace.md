@@ -26,6 +26,15 @@ distinguish finite delivery from a healthy resident process.
 
 ## E2E-SESSION-ARTIFACTS-host
 
+Run `pnpm test:e2e:background-continuation` against a local fixture provider.
+Persist a user prompt, end the physical turn, then release the background
+process. In the automatic turn write and read back a report in `PI_OUTPUT_DIR`.
+Verify the chat link resolves to the original file and the list, target and
+preview agree. Insert a newer user round before a batched TaskReport from
+the continuation. Both reports must belong to the original prompt, not the
+newest round. Restart the Host, confirm access, then truncate the original
+round and require both link resolution and version lookup to fail.
+
 Run `node scripts/e2e-session-artifacts.mjs` with the candidate Host binary
 and built Shared package. Use only the isolated profile and synthetic files.
 Create eight sessions in one project. Write a generator via the native tool,
@@ -45,7 +54,8 @@ while present, and reports `notFound` after removal. Drive a real background
 Bash that writes intermediate output, ends its turn, then delete an unrelated
 later round: the live output must survive, and after release the final file
 must be recorded and locatable. Block object publication so a capture cannot
-be recorded: the raw output must remain after reconciliation, and capture must
+be recorded: require `artifactError.code = ARTIFACT_UNAVAILABLE` alongside
+exit code zero. The raw output must remain after reconciliation, and capture must
 succeed again after the storage fault is removed. Separately hide the origin turn of a live
 background task: retain its output until settlement or cancellation, then reclaim it and leave
 the list empty.
@@ -2246,13 +2256,11 @@ journeys cover successful reads, saves and directory browsing.
   4. Prompt a turn that starts three delegates and then calls `TaskWait` with
      `mode: "any"`, `minCompleted: 1`; confirm it returns as soon as the first
      settles and that the still-running delegates keep running.
-  5. Prompt a turn that starts a delegate and then ends the turn without
-     `TaskWait`/`TaskStop`; confirm the delegate is stopped at run end and its
-     node reads `aborted`, and that the next turn's model context contains no
-     delegate rows.
-  6. Prompt ten `Task` calls in one turn and one more; confirm the eleventh
-     fails as a tool error naming the 10-delegate cap, and that `TaskStop`
-     frees a slot so an eleventh delegation can start.
+  5. Start one delegate in an otherwise idle session and end the parent turn.
+     Confirm the delegate is still running when the next turn starts.
+  6. Start 63 more `Task` calls in that session and hold all 64 delegates open.
+     Confirm the 65th call returns a tool error naming the 64-delegate cap.
+     Stop one delegate with `TaskStop` and confirm a new `Task` can start.
   7. Reload the session; confirm the delegation card, its nodes, and the
      `TaskWait` rows persist and re-render collapsed, and that `TaskWait`
      re-reads a settled delegation's report by id without re-running it.
@@ -2289,7 +2297,7 @@ journeys cover successful reads, saves and directory browsing.
   `auto` also covers explicit external paths without a duplicate authorization
   prompt while `ask` and `accept-edits` retain their approval boundaries; a
   global definition's declared scope is dropped; the per-session running cap
-  of 10 is enforced; no delegate outlives its turn; reloaded transcripts keep
+  of 64 is enforced across turns; reloaded transcripts keep
   their delegation topology.
 - **Specs linked**: `03-runtime/02-agent-runtime.md` §5f/§5f.1/§7.1,
   `03-runtime/03-tools-and-permissions.md` §10.2,
@@ -3163,6 +3171,25 @@ permission-request UI below has isolated fixture automation.
 - **Automation**: `computer::tests::an_unsupported_platform_refuses_every_operation`
   in host-core covers the fallback backend every unported platform uses.
 - **Status**: NOT RUN — needs one run per platform, including Wayland.
+
+## E2E-TOOLS-bash-stderr-tail
+
+- In an isolated Agent workspace with Node on PATH, run a foreground Bash
+  script that writes 600 lines of 1023 `x` characters plus LF to stderr,
+  then `FINAL_ERROR\n` to stderr, then 600 KiB to stdout starting with
+  `START`. Exit with code 1. Use cmd on Windows for raw native streams.
+- Check the returned fields, excluding the command. Expect exit code 1,
+  `truncated: true`, the stdout prefix and the stderr diagnostic. Both
+  markers must name partial files of at most 512 KiB with those same ends.
+  Repeat with 200 lines and no stdout. The stderr file is now complete.
+  Repeat with 200,001 short lines and with one 600 KiB line ending in the
+  diagnostic followed by blank lines. Both partial copies retain the error.
+- With 4,000 short lines followed by `FINAL_ERROR\n\n`, expect the preview
+  to identify lines 2-4001 of 4002. With one 524,289-byte ASCII line, expect
+  `omitted 1 byte from the start (1 line affected)`.
+- For the handoff, pause after the oversized stderr using a release file.
+  Verify the running job includes the diagnostic, release it to print a
+  short second message to stderr, and verify both messages after exit.
 
 ## E2E-TOOLS-session-background-jobs
 

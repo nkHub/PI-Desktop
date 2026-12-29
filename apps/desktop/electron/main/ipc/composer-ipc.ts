@@ -42,6 +42,8 @@ export type ComposerIpcDependencies = {
 };
 
 export type ComposerCommandOptions = {
+  /** Read skill metadata without assembling unrelated tools or connecting MCP. */
+  skillsOnly?: boolean;
   /**
    * Session mode whose private skills belong in the menu. Absent leaves the
    * list exactly as before: builtin, plugin and global user skills only.
@@ -137,6 +139,9 @@ export function createComposerCommandService({
     options: ComposerCommandOptions = {},
   ): Promise<ComposerCommand[]> => {
     const root = project;
+    if (options.skillsOnly) {
+      return loadComposerSkillCommands(root, options.mode, options.sessionId, options.userSkills);
+    }
     await refreshUserMcp?.(root);
     await userMcp?.toolsForProject(root);
     const templates = await loadComposerTemplatesCached(root).catch(() => []);
@@ -222,12 +227,12 @@ export function registerComposerIpc({
   ...serviceDependencies
 }: ComposerIpcDependencies): ComposerCommandService {
   const service = createComposerCommandService(serviceDependencies);
-  registrar.handle(IPC.invoke.composerCommands, async (query?: { mode?: string; sessionId?: string }) => {
+  registrar.handle(IPC.invoke.composerCommands, async (query?: { mode?: string; sessionId?: string; skillsOnly?: boolean }) => {
     const root = await optionalWorkspaceRoot();
     const mode = typeof query?.mode === "string" && query.mode ? query.mode : undefined;
     const sessionId = mode === "ptc" && typeof query?.sessionId === "string" ? query.sessionId : undefined;
     return {
-      commands: await service.buildComposerCommands(root, { mode, sessionId }),
+      commands: await service.buildComposerCommands(root, { mode, sessionId, skillsOnly: query?.skillsOnly === true }),
     };
   });
   return service;

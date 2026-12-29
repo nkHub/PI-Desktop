@@ -26,6 +26,7 @@ git history.
 
 | ID | Title | Status |
 |---|---|---|
+| plugin-headless-agent-run | [Host-owned headless plugin agent runs](plugin-headless-agent-run.md) | Accepted |
 | idle-quit | [Skip explicit quit confirmation when idle](idle-quit.md) | Proposed |
 | compaction-summary-convergence | [Bounded, converging compaction summaries](compaction-summary-convergence.md) | Accepted (amends 0282 and 0302) |
 | remove-answer-revisions | [Remove answer versions and confirm destructive resends](remove-answer-revisions.md) | Accepted (supersedes 0060, 0216) |
@@ -35,6 +36,7 @@ git history.
 | async-background-task-and-subagent-scheduling | [Decoupled asynchronous background Bash tasks and cross-turn subagents](async-background-task-and-subagent-scheduling.md) | Accepted |
 | request-lifecycle-across-automatic-turns | [Request boundaries across automatic turns](request-lifecycle-across-automatic-turns.md) | Accepted |
 | desktop-request-boundary-model-switching | [Desktop model selection at request boundaries](desktop-request-boundary-model-switching.md) | Accepted |
+| model-context-percent | [Keep context preferences separate from model ceilings](model-context-percent.md) | Accepted |
 | lan-webui-code-pairing | [A one-time code pairs a LAN WebUI device directly](lan-webui-code-pairing.md) | Accepted |
 | lan-webui-project-access | [Device confirmation grants access to all local LAN WebUI projects](lan-webui-project-access.md) | Superseded |
 | lan-webui-session-model-selection | [Paired LAN WebUI devices can select a session model](lan-webui-session-model-selection.md) | Accepted |
@@ -42,13 +44,15 @@ git history.
 | lan-webui-tool-approvals | [A trusted LAN device can decide its own pending tool requests](lan-webui-tool-approvals.md) | Accepted |
 | lan-webui-permission-parity | [Apply Desktop tool permissions to paired LAN turns](lan-webui-permission-parity.md) | Accepted |
 | lan-webui-attachments | [Send LAN browser attachments with the chat turn](lan-webui-attachments.md) | Accepted |
+| manual-goal-admission | [Recover a manual Goal resume after unavailable admission](manual-goal-admission.md) | Accepted |
 | turn-permission-ceiling | [Host-core enforces the remote permission ceiling per turn](turn-permission-ceiling.md) | Accepted |
 | codemode-sandbox-boundary | [Codemode sandbox execution boundary](codemode-sandbox-boundary.md) | Accepted |
 | scheduled-goal-resume | [Validate a scheduled Goal resumption in Host Core](scheduled-goal-resume.md) | Accepted |
 | ptc-mode | [PTC as a built-in execution mode](ptc-mode.md) | Accepted |
 | mode-definitions | [User-definable modes as staged workflows](mode-definitions.md) | Proposed |
 | sidebar-layout-recovery | [Recover sidebar layout independently of Chromium storage](sidebar-layout-recovery.md) | Accepted |
-| steering-local-tool-interruption | [Steering waits for confirmed tool settlement](steering-local-tool-interruption.md) | Accepted |
+| steering-local-tool-interruption | [Steering waits for confirmed tool settlement](steering-local-tool-interruption.md) | Superseded |
+| cooperative-steering | [Steering invalidates pending work, not running tools](cooperative-steering.md) | Accepted |
 | bundled-file-manager-ssh-agent | [Bundled File Manager uses the desktop SSH agent](bundled-file-manager-ssh-agent.md) | Accepted |
 | file-manager-line-references | [File Manager line references](file-manager-line-references.md) | Implemented candidate |
 | composer-pasted-directory-references | [Composer pasted directory references](composer-pasted-directory-references.md) | Accepted |
@@ -351,6 +355,7 @@ git history.
 | 0260 | [Plugin runtime theme APIs and sidebar image token](0260-plugin-runtime-theme-apis.md) | Accepted for implementation |
 | 0265 | [Priority block and row actions for the Host-owned turn queue](0265-turn-queue-priority-block-and-row-actions.md) | Accepted for implementation (D429; amends ADR 0213 / 0118) |
 | session-content-search | [Discover sessions by indexed message text](session-content-search.md) | Accepted |
+| explicit-local-session-references | [Explicit local session references](explicit-local-session-references.md) | Proposed |
 | transcript-reading-ownership | [Share renderer history and search views](transcript-reading-ownership.md) | Accepted |
 | 0266 | [Plugin fs roots follow the calling session](0266-plugin-fs-root-follows-the-calling-session.md) | Accepted (D093) |
 | tray-session-shortcuts | [Bounded session navigation in the native tray](tray-session-shortcuts.md) | Accepted (amends ADR 0078; issue #293) |
@@ -455,6 +460,7 @@ git history.
 | 0354 | [Pay for plugin UI at the point of demand](0354-demand-driven-plugin-slots.md) | Proposed |
 | 0355 | [An unsent New Task follows a project switch](0355-unsent-new-task-follows-project-switch.md) | Accepted (amends ADR 0113) |
 | 0356 | [Active session directory discovery for plugins](0356-active-session-directory-for-plugins.md) | Accepted |
+| 0357 | [Independent extension loading for custom subagents](0357-custom-subagent-extension-loading.md) | Proposed |
 | composer-local-file-references | [Pasted local files are live references](composer-local-file-references.md) | Accepted (issue #2314) |
 | chinese-docs-entry-points-only | [Chinese documentation keeps entry points only](chinese-docs-entry-points-only.md) | Accepted; amends ADR 0079 |
 | windows-native-snap-without-frame-insets | [Restore Windows snapping without Electron frame insets](windows-native-snap-without-frame-insets.md) | Accepted (issue #2330; amends ADR 0317) |
@@ -474,3 +480,10 @@ git history.
 | stateful-sharded-pr-review | [Stateful incremental and sharded automated PR reviews](stateful-sharded-pr-review.md) | Accepted |
 | global-context-strategies | [One global context strategy, host-owned correctness](global-context-strategies.md) | Implemented candidate |
 | session-experts-and-task-slots | [Session Experts, Orthogonal Base Modes, and Exclusive Host Task Slots](session-experts-and-task-slots.md) | Accepted (#3008) |
+| theme-authoring-preview | [Isolated theme authoring and time-limited trials](theme-authoring-preview.md) | Proposed |
+| plugin-composer-reference | [Append references in the live composer](plugin-composer-reference.md) | Proposed |
+| plugin-panel-capture | [Capture a plugin surface](plugin-panel-capture.md) | Proposed |
+| plugin-project-roots | [Process-local project directory grants](plugin-project-roots.md) | Proposed |
+| plugin-submitted-references | [Reference receipts and tool attribution](plugin-submitted-references.md) | Proposed |
+| plugin-view-placement | [Move live views between windows](plugin-view-placement.md) | Proposed |
+| plugin-wide-split | [Transient wide split for editors](plugin-wide-split.md) | Proposed |

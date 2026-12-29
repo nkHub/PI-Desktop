@@ -37,12 +37,14 @@ export function AboutSettings({
         <div className="settings-about-hero-version">
           {t("settings.aboutVersion", { version: version?.version ?? "" })}
         </div>
-        <div className="settings-about-hero-meta">
-          protocol {version?.protocolVersion} · host {version?.hostVersion}
-        </div>
+        {settings?.developerMode === true ? (
+          <div className="settings-about-hero-meta">
+            protocol {version?.protocolVersion} · host {version?.hostVersion}
+          </div>
+        ) : null}
       </div>
       {releases.length > 0 ? (
-        <SettingsCard title={t("updateCards.listTitle")} caption={t("updateCards.listCaption")}>
+        <SettingsCard title={t("updateCards.listTitle")}>
           {releases.map((release) => (
             <SettingsRow
               key={release.id}
@@ -67,10 +69,7 @@ export function AboutSettings({
         </SettingsCard>
       ) : null}
       <SettingsCard>
-        <SettingsRow
-          title={t("settings.startupGuide")}
-          description={t("settings.startupGuideDesc")}
-        >
+        <SettingsRow title={t("settings.startupGuide")}>
           <Button
             variant="secondary"
             data-action="replay-startup-guide"
@@ -84,10 +83,7 @@ export function AboutSettings({
             {t("settings.openLogs")}
           </Button>
         </SettingsRow>
-        <SettingsRow
-          title={t("settings.feedback")}
-          description={t("settings.feedbackDesc")}
-        >
+        <SettingsRow title={t("settings.feedback")}>
           <Button
             variant="secondary"
             onClick={() => void api.openFeedback().catch(() => undefined)}

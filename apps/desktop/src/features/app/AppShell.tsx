@@ -100,6 +100,7 @@ export function AppShell() {
     sidebarToggleShortcut,
     workPanelToggleTooltip,
     requestedWorkPanelWidth,
+    commitWidth,
   } = useAppShellRuntime();
   const pluginViewRef = useAppStore((s) => s.pluginViewRef);
   const [toastAnchor, setToastAnchor] = useState<HTMLElement | null>(null);
@@ -319,6 +320,8 @@ export function AppShell() {
                   finishWorkPanelExit(workPanelExitGeneration.current)
                 }
                 containerWidth={shellWidth}
+                requestedWidth={requestedWorkPanelWidth}
+                onCommitWidth={commitWidth}
                 sidebarWidth={sidebarWidth}
                 sidebarCollapsed={sidebarCollapsed}
                 sidebarExiting={sidebarExiting}

@@ -140,6 +140,23 @@ function runWithUserGesture(token, callback) {
   }
 }
 
+const runListeners = new Map();
+async function runAgent(input) {
+  if (input?.onEvent === undefined) return call("agent.run", [input ?? {}]);
+  const { onEvent, ...request } = input;
+  if (typeof onEvent !== "function") throw new TypeError("onEvent must be a function");
+  const key = String(nextCallId++);
+  runListeners.set(key, onEvent);
+  try {
+    const result = await call("agent.run", [request, key]);
+    if (!request.background || result.state === "finished") runListeners.delete(key);
+    return result;
+  } catch (error) {
+    runListeners.delete(key);
+    throw error;
+  }
+}
+
 /** Proxy a host API call to the broker and await its verdict. */
 function call(api, args = []) {
   const invocation = invocationContext.getStore();
@@ -285,6 +302,8 @@ function buildApi() {
       setTheme: (themeId) => call("app.setTheme", [themeId]),
     },
     themes: {
+      preview: (input) => call("themes.preview", [input]),
+      trial: (themeId) => call("themes.trial", [themeId]),
       upsert: (input) => call("themes.upsert", [input]),
       remove: (themeId) => call("themes.remove", [themeId]),
       list: () => call("themes.list"),
@@ -413,6 +432,7 @@ function buildApi() {
       list: (path, options) => call("fs.list", options === undefined ? [path] : [path, options]),
       remove: (path) => call("fs.remove", [path]),
       requestDirectory: () => call("fs.requestDirectory"),
+      projectRoot: (input) => call("fs.projectRoot", [input]),
     },
     agent: {
       setSessionContext: async (key) => { await call("agent.setSessionContext", [key]); },
@@ -446,6 +466,7 @@ function buildApi() {
         tools.delete(name);
         await call("agent.unregisterTool", [name]);
       },
+      run: runAgent,
       complete: (input) => call("agent.complete", [input ?? {}]),
     },
     models: {
@@ -809,7 +830,11 @@ async function handleParentCall(method, payload, invocationId, callId, gestureTo
       try {
         const result = await invocationContext.run(invocation, () => execute(payload?.args, {
           sessionId: payload?.sessionId,
+          ...(payload?.runId ? { runId: payload.runId, projectId: payload.projectId } : {}),
           turnId: payload?.turnId,
+          ...(payload?.agentId ? { agentId: payload.agentId } : {}),
+          ...(payload?.agentRole ? { agentRole: payload.agentRole } : {}),
+          ...(payload?.toolCallId ? { toolCallId: payload.toolCallId } : {}),
           mode: payload?.mode,
           modelKey: payload?.modelKey,
           thinkingLevel: payload?.thinkingLevel,
@@ -1009,6 +1034,12 @@ onHostMessage((message) => {
   if (message.t === "pong") {
     missedPings = 0;
     lastPongAt = Date.now();
+    return;
+  }
+  if (message.t === "run-event") {
+    const listener = runListeners.get(message.key);
+    if (message.event?.state === "finished") runListeners.delete(message.key);
+    if (listener) void Promise.resolve().then(() => listener(message.event)).catch(() => log("warn", "Agent run listener failed"));
     return;
   }
   if (message.t === "res") {

@@ -14,11 +14,11 @@ import { toSidecarModeDefinition } from "../runtime/mode-sidecar-definition";
 import { goalPromptMode, goalStartRequested } from "../runtime/goal-start";
 import { expandSlashInvocation, visionFromModelConfig, type ComposerTemplate } from "@pi-desktop/agent-runtime";
 import { appendPromptFallbackPaths, durableUserMessageId, preparePromptAttachments, type PreparedPromptAttachment } from "../prompt-attachments";
-import { resolveSessionReferences } from "../session-references";
+import { composerReferences, resolveSessionReferences, withReferenceStatus } from "../session-references";
 import { resolvePromptAgentMentions } from "../agent-mentions";
 import { PERMISSION_CEILING_UNAVAILABLE, assertTurnCeilingRecorded, executionFromResponse, isPermissionCeiling, resolveSessionMessageInput, sessionMessageIdForPrompt, turnCeilingParams, type TurnClaim } from "@pi-desktop/host-runtime";
 import type { AgentExtensionBridge } from "../agent-extensions";
-import { STEERING_OUTCOME_UNKNOWN, TRUSTED_AGENT_HOST_MESSAGE_ID, TRUSTED_STEERING_DELIVERY, type AgentHostBridge } from "../agent-host-bridge";
+import { PROMOTED_PROMPT, STEERING_OUTCOME_UNKNOWN, TRUSTED_AGENT_HOST_MESSAGE_ID, TRUSTED_STEERING_DELIVERY, type AgentHostBridge } from "../agent-host-bridge";
 import type { AgentSidecar } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
 import type { Logger } from "../logger";
@@ -43,7 +43,7 @@ export type AgentIpcDependencies = {
   activeTurns: Map<string, string>;
   completionNoticeTurns: Set<string>;
   recordTurnStart: (sessionId: string, turnId: string) => void;
-  observePersistedUserMessage?: (input: PluginSessionUserMessagePersisted) => void;
+  observePersistedUserMessage?: (input: PluginSessionUserMessagePersisted, content?: string) => void;
   scheduledRunsBySession?: ScheduledRunsBySession;
   /** Whether the named turn can still start or steer host work. */
   isTurnDispatchable: (sessionId: string, turnId: string | null | undefined) => boolean;
@@ -224,7 +224,7 @@ export function registerAgentIpc({
             Boolean(req.attachments?.length),
           )
         : null;
-      const { session } = await host.call<{ session?: { messages?: UiMessage[] } }>(
+      const { session } = await host.call<{ session?: { messages?: UiMessage[]; projectPath?: string } }>(
         "session.get", { id: req.sessionId, messageLimit: 1, contentLimit: 1 },
       );
       const steerContent = mcpExpansion?.expanded ?? req.content;
@@ -232,6 +232,10 @@ export function registerAgentIpc({
         dataDir, req.sessionId, localProjectPath, req.attachments ?? [],
         context.supportsVision, steerContent,
       );
+      const references = await resolveSessionReferences({
+        host, logger, sessionId: req.sessionId, projectPath: session?.projectPath,
+        content: req.content, ...composerReferences(req),
+      });
       const queuedMessageIds = agentHostBridge?.queue.list(req.sessionId).flatMap(({ userMessageId }) =>
         userMessageId ? [{ id: userMessageId }] : [],
       ) ?? [];
@@ -266,7 +270,7 @@ export function registerAgentIpc({
         status: "complete",
         createdAt: new Date().toISOString(),
         steering: true,
-        ...(prepared.length ? { attachments: prepared.map((attachment) => attachment.message) } : {}),
+        ...(prepared.length || references.length ? { attachments: [...prepared.map((attachment) => attachment.message), ...references] } : {}),
         ...(voiceOrigin ? { voiceOrigin } : {}),
       };
       // Revalidate inside the runtime after all file/host IO. A stale target must
@@ -275,14 +279,14 @@ export function registerAgentIpc({
       try {
         result = await sidecar.call<{ accepted: boolean; turnId: string }>("agent.steer", {
           sessionId: req.sessionId, expectedTurnId: req.expectedTurnId, message,
-          content: appendPromptFallbackPaths(steerContent, prepared),
+          content: withReferenceStatus(appendPromptFallbackPaths(steerContent, prepared), req, references),
           ...(mcpExpansion ? { mcpServerIds: mcpExpansion.mcpServerIds, mcpToolNames: mcpExpansion.mcpToolNames } : {}),
-          attachments: prepared.filter((attachment) => attachment.inlineData || attachment.message.lineRange).map((attachment) => ({
+          attachments: [...prepared.filter((attachment) => attachment.inlineData || attachment.message.lineRange).map((attachment) => ({
             path: attachment.message.ref, name: attachment.message.name, kind: attachment.message.kind,
             mimeType: attachment.message.mimeType, size: attachment.message.size, data: attachment.inlineData,
             ...(attachment.message.lineRange ? { lineRange: attachment.message.lineRange } : {}),
             ...(attachment.message.inlinePath ? { inlinePath: attachment.message.inlinePath } : {}),
-          })),
+          })), ...references.map(({ ref, name, kind, text }) => ({ path: ref, name, kind, text }))],
         });
       } catch (error) {
         const code = error && typeof error === "object"
@@ -300,7 +304,7 @@ export function registerAgentIpc({
       }
       if (!result.accepted) releaseMessageId?.();
       else expertServices?.instances.cancelChecks(req.sessionId);
-      return result;
+      return result.accepted && req.messageId && messageId !== req.messageId ? { ...result, messageId } : result;
     } catch (error) {
       // After an uncertain steer RPC the runtime may still persist this id.
       // Keep the reservation until message_start or turn close releases it.
@@ -320,15 +324,13 @@ export function registerAgentIpc({
     });
   }
 
-  handle(IPC.invoke.agentPrompt, async (req: AgentPromptRequest) => {
+  handle(IPC.invoke.agentPrompt, async (req: AgentPromptRequest & { [PROMOTED_PROMPT]?: boolean }) => {
     // Pin the admission generation across awaits, independent of other IPC calls.
     const host = getHost(), sidecar = getSidecar();
     const agentHostBridge = getAgentHostBridge();
     const modeOrigin = modeContinuationOrigin(req);
     const background = backgroundContinuationOrigin(req);
-    const trustedMessageId = (req as AgentPromptRequest & { [TRUSTED_AGENT_HOST_MESSAGE_ID]?: unknown })[
-      TRUSTED_AGENT_HOST_MESSAGE_ID
-    ];
+    const trustedMessageId = (req as AgentPromptRequest & { [TRUSTED_AGENT_HOST_MESSAGE_ID]?: unknown })[TRUSTED_AGENT_HOST_MESSAGE_ID];
     const agentHostMessageId = typeof trustedMessageId === "string" && trustedMessageId === req.messageId
       ? trustedMessageId : undefined;
     const sessionMessageId = sessionMessageIdForPrompt(req);
@@ -509,19 +511,19 @@ export function registerAgentIpc({
     sidecar.setProjectInstructionRoot(req.sessionId, launch.workspaceRoot ?? launch.projectPath);
 
     // beginTurn atomically claims the stable queue key and freezes its surviving receipts.
+    const continuationRequestId = agentHostBridge?.requests?.continuationRoot(req.sessionId, background);
     const turn = await host.call<TurnClaim>("session.beginTurn", {
       sessionId: req.sessionId,
+      ...(continuationRequestId ? { continuationRequestId } : {}),
       providerId: launch.providerId,
       modelId: launch.modelId,
       ...(sessionMessageId ? { sessionMessageId } : {}),
       ...turnCeilingParams(permissionCeiling),
     });
     const durableTurnId = String(turn?.turnId ?? "").trim();
-    if (!durableTurnId) {
-      throw new Error("session.beginTurn returned no turn");
-    }
+    if (!durableTurnId) throw new Error("session.beginTurn returned no turn");
     activeTurns.set(req.sessionId, durableTurnId);
-    const requestId = agentHostBridge?.requests?.bind(req.sessionId, durableTurnId, background);
+    const requestId = agentHostBridge?.requests?.bind(req.sessionId, durableTurnId, background, continuationRequestId);
     expertServices?.instances.markTurnStarted(req.sessionId, durableTurnId);
     // A scheduled runner claims its run before sending this prompt. Bind that
     // claim to the host-created turn now, so a turn ending before the prompt
@@ -666,6 +668,7 @@ export function registerAgentIpc({
     // that travels with this message from now on (issue #1324). A skipped link
     // stays plain text; nothing else about the prompt changes.
     const sessionReferences = sessionMessage ? [] : await resolveSessionReferences({
+      ...composerReferences(req),
       host,
       logger,
       sessionId: req.sessionId,
@@ -775,7 +778,7 @@ export function registerAgentIpc({
     if (insertedUserMessageId && !sessionMessage && !truncateFromMessageId && truncateBefore === undefined &&
         !scheduledRunsBySession?.has(req.sessionId) && !isAutomationRequest(req)) {
       try {
-        observePersistedUserMessage?.({ sessionId: req.sessionId, turnId: durableTurnId, messageId: insertedUserMessageId });
+        observePersistedUserMessage?.({ sessionId: req.sessionId, turnId: durableTurnId, messageId: insertedUserMessageId }, req.content);
       } catch (error) {
         logger.app("plugin", "warn", "persisted user message observation failed", {
           sessionId: req.sessionId, data: String(error),
@@ -857,6 +860,7 @@ export function registerAgentIpc({
         "agent.prompt",
         {
           ...launch.sidecarParams,
+          ...(req[PROMOTED_PROMPT] ? { immediateSend: true } : {}),
           mode: preparedMode?.modeTurn ? preparedMode.definition.id : promptMode,
           baseMode: launch.sidecarParams.baseMode ?? (launch.sidecarParams.mode === "ptc" ? "ptc" : "agent"),
           ...(modeDefinition ? { modeDefinition: toSidecarModeDefinition(modeDefinition) } : {}),
@@ -866,7 +870,7 @@ export function registerAgentIpc({
           turnId: durableTurnId,
           cacheWarmingEligible: !background && !voiceOrigin &&
             !scheduledRunsBySession?.has(req.sessionId) && !isAutomationRequest(req),
-          content: background ? "" : modelContent,
+          content: background ? "" : sessionMessage ? modelContent : withReferenceStatus(modelContent, req, sessionReferences),
           ...(completion ? { backgroundCompletion: completion } : {}),
           ...(mcpExpansion ? { mcpServerIds: mcpExpansion.mcpServerIds, mcpToolNames: mcpExpansion.mcpToolNames } : {}),
           ...(sessionMessage ? { sessionMessage: sessionMessage.origin } : {}),
